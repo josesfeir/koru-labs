@@ -1,0 +1,378 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum PlatformRole {
+  USER
+  PLATFORM_SUPPORT
+  PLATFORM_ADMIN
+}
+
+enum CommunityRole {
+  OWNER
+  ADMIN
+  COMMUNITY_MANAGER
+  AGENT
+  MODERATOR
+  INSTRUCTOR
+  MEMBER
+}
+
+enum MembershipStatus {
+  INVITED
+  ACTIVE
+  SUSPENDED
+}
+
+enum PaymentProvider {
+  MERCADO_PAGO
+}
+
+enum PaymentMode {
+  CONNECT
+  PLATFORM
+}
+
+enum PaymentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  REFUNDED
+  CHARGEBACK
+  CANCELLED
+}
+
+enum SubscriptionStatus {
+  PENDING
+  ACTIVE
+  PAUSED
+  PAST_DUE
+  CANCELLED
+  EXPIRED
+}
+
+enum BillingInterval {
+  MONTHLY
+  QUARTERLY
+  YEARLY
+  ONE_TIME
+}
+
+enum LedgerEntryType {
+  PAYMENT
+  COMMISSION
+  PAYOUT
+  REFUND
+  DISPUTE
+  ADJUSTMENT
+}
+
+enum CourseStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model User {
+  id               String            @id @default(cuid())
+  email            String            @unique
+  name             String
+  image            String?
+  platformRole     PlatformRole      @default(USER)
+  emailVerifiedAt  DateTime?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  memberships      CommunityMember[]
+  ownedCommunities Community[]       @relation("CommunityOwner")
+  posts            Post[]
+  comments         Comment[]
+  subscriptions    Subscription[]
+  payments         Payment[]
+  auditLogs        AuditLog[]
+}
+
+model Community {
+  id            String            @id @default(cuid())
+  name          String
+  slug          String            @unique
+  description   String?
+  logoUrl       String?
+  coverUrl      String?
+  accentColor   String            @default("#C6F24E")
+  countryCode   String
+  currency      String
+  locale        String            @default("es-CL")
+  timezone      String            @default("America/Santiago")
+  ownerId       String
+  owner         User              @relation("CommunityOwner", fields: [ownerId], references: [id])
+  members       CommunityMember[]
+  invitations   Invitation[]
+  paymentConfig PaymentConfig?
+  plans         Plan[]
+  courses       Course[]
+  posts         Post[]
+  comments      Comment[]
+  subscriptions Subscription[]
+  payments      Payment[]
+  ledgerEntries LedgerEntry[]
+  auditLogs     AuditLog[]
+  enrollments   Enrollment[]
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@index([ownerId])
+  @@index([countryCode])
+}
+
+model CommunityMember {
+  id          String           @id @default(cuid())
+  communityId String
+  userId      String
+  role        CommunityRole
+  status      MembershipStatus @default(ACTIVE)
+  permissions String[]         @default([])
+  joinedAt    DateTime         @default(now())
+  community   Community        @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  enrollments Enrollment[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@unique([communityId, userId])
+  @@index([communityId, role, status])
+  @@index([userId])
+}
+
+model Invitation {
+  id          String        @id @default(cuid())
+  communityId String
+  email       String
+  role        CommunityRole
+  tokenHash   String        @unique
+  invitedById String
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  community   Community     @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  createdAt   DateTime      @default(now())
+
+  @@index([communityId, email])
+}
+
+model PaymentConfig {
+  id                String          @id @default(cuid())
+  communityId       String          @unique
+  provider          PaymentProvider @default(MERCADO_PAGO)
+  mode              PaymentMode
+  countryCode       String
+  currency          String
+  collectorId       String?
+  platformAccountId String?
+  platformFeeBps    Int             @default(1000)
+  payoutDelayDays   Int             @default(30)
+  enabled           Boolean         @default(false)
+  community         Community       @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+}
+
+model Plan {
+  id            String          @id @default(cuid())
+  communityId   String
+  name          String
+  description   String?
+  amount        Decimal         @db.Decimal(18, 2)
+  currency      String
+  interval      BillingInterval
+  active        Boolean         @default(true)
+  community     Community       @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  subscriptions Subscription[]
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@index([communityId, active])
+}
+
+model Subscription {
+  id                     String             @id @default(cuid())
+  communityId            String
+  userId                 String
+  planId                 String
+  providerSubscriptionId String?            @unique
+  status                 SubscriptionStatus @default(PENDING)
+  amount                 Decimal            @db.Decimal(18, 2)
+  currency               String
+  currentPeriodStart     DateTime?
+  currentPeriodEnd       DateTime?
+  cancelledAt            DateTime?
+  community              Community          @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  plan                   Plan               @relation(fields: [planId], references: [id])
+  user                   User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  payments               Payment[]
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+
+  @@index([communityId, status])
+  @@index([userId])
+}
+
+model Payment {
+  id                   String        @id @default(cuid())
+  communityId          String
+  userId               String
+  subscriptionId       String?
+  providerPaymentId    String?       @unique
+  providerPreferenceId String?
+  status               PaymentStatus @default(PENDING)
+  amount               Decimal       @db.Decimal(18, 2)
+  currency             String
+  commissionAmount     Decimal       @db.Decimal(18, 2)
+  netAmount            Decimal       @db.Decimal(18, 2)
+  payerEmail           String?
+  paymentMethod        String?
+  paidAt               DateTime?
+  releasedAt           DateTime?
+  rawStatus            String?
+  community            Community     @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  user                 User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscription         Subscription? @relation(fields: [subscriptionId], references: [id])
+  ledgerEntries        LedgerEntry[]
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  @@index([communityId, status, createdAt])
+  @@index([userId])
+}
+
+model LedgerEntry {
+  id               String          @id @default(cuid())
+  communityId      String
+  paymentId        String?
+  type             LedgerEntryType
+  grossAmount      Decimal?        @db.Decimal(18, 2)
+  commissionAmount Decimal?        @db.Decimal(18, 2)
+  netAmount        Decimal?        @db.Decimal(18, 2)
+  currency         String
+  description      String
+  community        Community       @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  payment          Payment?        @relation(fields: [paymentId], references: [id])
+  createdAt        DateTime        @default(now())
+
+  @@index([communityId, createdAt])
+  @@index([paymentId])
+}
+
+model Course {
+  id          String       @id @default(cuid())
+  communityId String
+  title       String
+  slug        String
+  description String?
+  coverUrl    String?
+  status      CourseStatus @default(DRAFT)
+  community   Community    @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  lessons     Lesson[]
+  enrollments Enrollment[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@unique([communityId, slug])
+  @@index([communityId, status])
+}
+
+model Lesson {
+  id              String   @id @default(cuid())
+  courseId        String
+  title           String
+  slug            String
+  position        Int
+  content         Json?
+  durationMinutes Int?
+  published       Boolean  @default(false)
+  course          Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @default(now())
+
+  @@unique([courseId, slug])
+  @@unique([courseId, position])
+}
+
+model Enrollment {
+  id              String          @id @default(cuid())
+  communityId     String
+  courseId        String
+  memberId        String
+  progressPercent Int             @default(0)
+  completedAt     DateTime?
+  communityMember CommunityMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  course          Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @default(now())
+  community       Community       @relation(fields: [communityId], references: [id])
+
+  @@unique([courseId, memberId])
+  @@index([communityId, memberId])
+}
+
+model Post {
+  id          String    @id @default(cuid())
+  communityId String
+  authorId    String
+  body        String
+  pinned      Boolean   @default(false)
+  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  author      User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  comments    Comment[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @default(now())
+
+  @@index([communityId, createdAt])
+}
+
+model Comment {
+  id          String    @id @default(cuid())
+  communityId String
+  postId      String
+  authorId    String
+  body        String
+  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  post        Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author      User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @default(now())
+
+  @@index([communityId, postId])
+}
+
+model AuditLog {
+  id          String     @id @default(cuid())
+  communityId String?
+  actorId     String
+  action      String
+  targetType  String
+  targetId    String?
+  metadata    Json?
+  ipAddress   String?
+  community   Community? @relation(fields: [communityId], references: [id], onDelete: SetNull)
+  actor       User       @relation(fields: [actorId], references: [id], onDelete: Cascade)
+  createdAt   DateTime   @default(now())
+
+  @@index([communityId, createdAt])
+  @@index([actorId])
+}
+
+model WebhookEvent {
+  id              String          @id @default(cuid())
+  provider        PaymentProvider
+  providerEventId String
+  eventType       String
+  payload         Json
+  processedAt     DateTime?
+  createdAt       DateTime        @default(now())
+
+  @@unique([provider, providerEventId])
+}
