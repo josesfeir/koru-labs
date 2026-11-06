@@ -1,20 +1,26 @@
 import type { Metadata } from "next";
 import "@fontsource-variable/outfit";
+import "@fontsource-variable/manrope";
 import "./globals.css";
+
+import { themeScript } from "@/src/components/theme-toggle";
 
 export const metadata: Metadata = {
   title: {
-    default: "Koru Labs — Comunidades que crecen",
-    template: "%s · Koru Labs",
+    default: "Koru Hub — Comunidades que crecen",
+    template: "%s · Koru Hub",
   },
   description:
-    "La plataforma operativa para crear, vender y hacer crecer comunidades con cursos, equipo y pagos locales.",
+    "Crea tu comunidad con conversación, cursos, eventos y gamificación en un solo lugar, y adminístrala sin depender de nadie.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" className="h-full antialiased">
-      <body className="min-h-full">{children}</body>
+    <html lang="es" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
+      <body>{children}</body>
     </html>
   );
 }

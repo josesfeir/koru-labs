@@ -1,36 +1,107 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Koru Hub
 
-## Getting Started
+Plataforma multi-comunidad tipo Skool: conversación, cursos, eventos y gamificación para los miembros, y un panel completo para quien dirige la comunidad.
 
-First, run the development server:
+Hecha con Next.js 16, React 19, Prisma 7 y PostgreSQL. Lista para desplegar en Vercel.
+
+## Qué incluye
+
+**Para miembros**
+
+- Muro con categorías, comentarios con respuestas, me gusta y reportes
+- Cursos con módulos, video (YouTube o Vimeo), lecciones en Markdown, cuestionarios y certificado verificable
+- XP, 9 niveles, rachas, insignias y ranking de 7 días, 30 días e histórico
+- Cursos que se desbloquean por nivel o por plan
+- Calendario con confirmación de asistencia
+- Directorio de miembros, perfiles y notificaciones
+- Tema claro y oscuro, y navegación inferior en el teléfono
+
+**Para el dueño y su equipo**
+
+- Resumen con indicadores y tareas pendientes
+- Miembros: aprobar, suspender, quitar, cambiar rol, ajustar XP y entregar insignias
+- Invitaciones por enlace y roles con jerarquía
+- Editor de cursos, lecciones y cuestionarios
+- Gamificación configurable: puntos, tope diario, niveles e insignias
+- Planes con activación manual de suscripciones
+- Moderación de reportes y registro de actividad
+- Marca, acceso, categorías, transferencia y eliminación de la comunidad
+
+## Pendiente
+
+- **Pasarela de pago.** Hoy no se cobra dinero: el miembro solicita un plan y el dueño lo activa a mano. El contrato y los pasos de integración están en [`src/lib/payments/gateway.ts`](src/lib/payments/gateway.ts). El webhook `/api/webhooks/mercadopago` responde 501 hasta entonces. Las tablas `Payment`, `LedgerEntry`, `WebhookEvent` y `PaymentConfig` ya existen.
+- **Subida de archivos.** Logos, portadas y fotos se configuran con una URL `https`.
+- **Verificación de correo.** Las cuentas se crean sin confirmar el correo.
+- **Administración global de la plataforma.** El rol existe en la base de datos, pero aún no tiene pantallas.
+- **Mensajes directos.**
+
+## Desarrollo local
+
+Necesitas Node 24 y una base PostgreSQL.
+
+```bash
+npm install
+```
+
+```bash
+cp .env.example .env
+```
+
+Edita `DATABASE_URL` en `.env`, y luego:
+
+```bash
+npm run db:migrate
+```
+
+```bash
+npm run db:seed
+```
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+El seed crea la comunidad demo `/community/circulo-de-diseno`. Las cuentas `dueno@koruhub.test` y `miembro@koruhub.test` usan la contraseña `koru-demo-1234`. Nunca ejecutes el seed en producción.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run test
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Desplegar en Vercel
 
-## Learn More
+1. Sube el repositorio a GitHub e impórtalo en Vercel.
+2. Crea una base PostgreSQL, por ejemplo Neon desde el Marketplace de Vercel.
+3. Configura las variables de entorno:
 
-To learn more about Next.js, take a look at the following resources:
+| Variable | Obligatoria | Uso |
+|---|---|---|
+| `DATABASE_URL` | Sí | Conexión con pooler, usada por la app |
+| `DIRECT_URL` | Sí, si usas pooler | Conexión directa, usada por las migraciones |
+| `APP_URL` | Recomendada | URL pública, usada en invitaciones y certificados |
+| `RESEND_API_KEY` | Opcional | Envía correos de invitación y recuperación |
+| `EMAIL_FROM` | Opcional | Remitente de los correos |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+4. Despliega. `vercel.json` ejecuta `prisma migrate deploy` antes del build, y `postinstall` genera el cliente de Prisma.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+**Sin `RESEND_API_KEY`** las invitaciones muestran el enlace para copiarlo, pero **recuperar contraseña no llega a nadie**: el enlace solo queda en los logs. Configúrala antes de abrir la plataforma a clientes.
 
-## Deploy on Vercel
+**Previews:** las migraciones corren en cada despliegue. Usa una base o rama distinta para Preview, para que un cambio en revisión no toque la base de producción.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Arquitectura
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `app/`: rutas. `community/[slug]/(member)` es el área de miembros y `community/[slug]/admin` el panel.
+- `src/actions/`: Server Actions. Toda mutación empieza con un guard.
+- `src/lib/auth/guards.ts`: único punto de entrada al contexto de una comunidad.
+- `src/lib/auth/permissions.ts`: roles, permisos y jerarquía.
+- `src/lib/gamification/`: niveles, rachas y premios idempotentes de XP.
+- `src/lib/access.ts`: combina rol, nivel y plan para decidir el acceso a un curso.
+
+Reglas que conviene mantener:
+
+- Toda consulta de contenido filtra por `communityId`. Las claves foráneas compuestas lo refuerzan en la base.
+- Comunidades y usuarios no se eliminan físicamente. Pagos, ledger y auditoría usan `Restrict`.
+- Cada premio de XP tiene un `sourceKey` único, así que una acción no suma dos veces.
+- `correctIndex` nunca se selecciona en consultas que llegan al cliente.
+- El acceso de pago solo debe activarse desde un webhook verificado, nunca desde el redirect del navegador.
+
+Este proyecto toma ideas de producto de Moodle, block_xp, Discourse, LearnHouse, doodle y Roost, pero no contiene código de ellos.

@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Greenfield: Next.js with TypeScript on Vercel, PostgreSQL, and Mercado Pago as the primary payment provider. The user delegated the remaining implementation choices to the agent within this constraint.
+Next.js with TypeScript on Vercel, PostgreSQL through Prisma, own email-and-password sessions, and Mercado Pago as the planned payment provider. Payment integration is pending; access is granted manually until then.
 
 ## Users
 
@@ -47,9 +47,9 @@ A multi-tenant operating system for independent communities that combines a Skoo
 
 ## Brand Commitments
 
-- The product company and platform brand is **Koru Labs**.
+- The product company and platform brand is **Koru Hub**.
 - The wordmark uses Outfit Bold or ExtraBold and the supplied vectorized Koru spiral artwork.
-- The core palette uses `#F9FAFB` as the light application ground, `#1A1D21` as primary ink, `#B88655` as Koru Copper, `#00E5FF` as the Cyan Core, and `#6B7280` as secondary text.
+- The product ships light and dark themes. The core palette uses `#F9FAFB` as the light application ground, `#1A1D21` as primary ink, `#B88655` as Koru Copper, `#00E5FF` as the Cyan Core, and `#6B7280` as secondary text.
 - Koru Copper structures the identity and secondary controls; Cyan Core is reserved for primary calls to action and meaningful data marks.
 - The product must look aesthetically refined and distinctive rather than generic or template-based.
 - Member-facing and owner-admin surfaces may differ in density while sharing one coherent visual system.
@@ -57,7 +57,7 @@ A multi-tenant operating system for independent communities that combines a Skoo
 
 ## Evidence on Hand
 
-- A static code graph of the legacy Moodle, Moodle XP block, and Doodle PHP application is available under `graphify-out`.
+- A static code graph of the legacy Moodle, Moodle XP block, and Doodle PHP application is available in the parent folder under `graphify-out`; it does not describe this codebase.
 - It documents legacy capabilities including authentication, OAuth, TOTP, courses, quizzes, submissions, flashcards, certificates, AI features, gamification, community content, and multiple database schema versions.
 - The legacy source files themselves and production brand assets are not present in this workspace.
 

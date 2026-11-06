@@ -7,6 +7,9 @@ datasource db {
   provider = "postgresql"
 }
 
+// Regla de borrado: las comunidades y usuarios no se eliminan físicamente.
+// El contenido puede ir en cascada; pagos, ledger y auditoría usan Restrict.
+
 enum PlatformRole {
   USER
   PLATFORM_SUPPORT
@@ -24,13 +27,26 @@ enum CommunityRole {
 }
 
 enum MembershipStatus {
-  INVITED
+  PENDING
   ACTIVE
   SUSPENDED
+  LEFT
+}
+
+enum CommunityVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+enum JoinPolicy {
+  OPEN
+  APPROVAL
+  PAID
 }
 
 enum PaymentProvider {
   MERCADO_PAGO
+  MANUAL
 }
 
 enum PaymentMode {
@@ -78,72 +94,176 @@ enum CourseStatus {
   ARCHIVED
 }
 
+enum CourseAccess {
+  OPEN
+  LEVEL
+  PLAN
+}
+
+enum XpAction {
+  POST
+  COMMENT
+  LIKE_RECEIVED
+  LESSON_COMPLETED
+  COURSE_COMPLETED
+  QUIZ_PASSED
+  EVENT_RSVP
+  MANUAL
+}
+
+enum BadgeRule {
+  POSTS
+  COMMENTS
+  LIKES_RECEIVED
+  LESSONS_COMPLETED
+  COURSES_COMPLETED
+  STREAK_DAYS
+  LEVEL
+  MANUAL
+}
+
+enum NotificationType {
+  COMMENT
+  LIKE
+  LEVEL_UP
+  BADGE
+  EVENT
+  MEMBERSHIP
+  MODERATION
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
 model User {
-  id               String            @id @default(cuid())
-  email            String            @unique
-  name             String
-  image            String?
-  platformRole     PlatformRole      @default(USER)
-  emailVerifiedAt  DateTime?
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
-  memberships      CommunityMember[]
-  ownedCommunities Community[]       @relation("CommunityOwner")
-  posts            Post[]
-  comments         Comment[]
-  subscriptions    Subscription[]
-  payments         Payment[]
-  auditLogs        AuditLog[]
+  id              String            @id @default(cuid())
+  email           String            @unique
+  name            String
+  image           String?
+  bio             String?
+  passwordHash    String
+  platformRole    PlatformRole      @default(USER)
+  emailVerifiedAt DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  sessions        Session[]
+  passwordResets  PasswordReset[]
+  memberships     CommunityMember[]
+  invitationsSent Invitation[]
+  payments        Payment[]
+  auditLogs       AuditLog[]
+  notifications   Notification[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model PasswordReset {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model RateLimit {
+  key     String   @id
+  count   Int      @default(0)
+  resetAt DateTime
 }
 
 model Community {
-  id            String            @id @default(cuid())
+  id            String              @id @default(cuid())
   name          String
-  slug          String            @unique
+  slug          String              @unique
+  tagline       String?
   description   String?
+  rules         String?
   logoUrl       String?
   coverUrl      String?
-  accentColor   String            @default("#C6F24E")
-  countryCode   String
-  currency      String
-  locale        String            @default("es-CL")
-  timezone      String            @default("America/Santiago")
-  ownerId       String
-  owner         User              @relation("CommunityOwner", fields: [ownerId], references: [id])
+  accentColor   String              @default("#B88655")
+  visibility    CommunityVisibility @default(PUBLIC)
+  joinPolicy    JoinPolicy          @default(OPEN)
+  countryCode   String              @default("CL")
+  currency      String              @default("CLP")
+  locale        String              @default("es-CL")
+  timezone      String              @default("America/Santiago")
+  deletedAt     DateTime?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
   members       CommunityMember[]
   invitations   Invitation[]
   paymentConfig PaymentConfig?
   plans         Plan[]
+  categories    Category[]
   courses       Course[]
   posts         Post[]
   comments      Comment[]
+  events        Event[]
+  reports       Report[]
   subscriptions Subscription[]
   payments      Payment[]
   ledgerEntries LedgerEntry[]
   auditLogs     AuditLog[]
   enrollments   Enrollment[]
-  createdAt     DateTime          @default(now())
-  updatedAt     DateTime          @updatedAt
+  gamification  GamificationConfig?
+  levels        Level[]
+  badges        Badge[]
+  xpEvents      XpEvent[]
+  notifications Notification[]
 
-  @@index([ownerId])
-  @@index([countryCode])
+  @@index([visibility, deletedAt])
 }
 
+// El dueño es la fila con role = OWNER. Un índice parcial único en la migración
+// garantiza que exista uno solo por comunidad.
 model CommunityMember {
-  id          String           @id @default(cuid())
-  communityId String
-  userId      String
-  role        CommunityRole
-  status      MembershipStatus @default(ACTIVE)
-  permissions String[]         @default([])
-  joinedAt    DateTime         @default(now())
-  community   Community        @relation(fields: [communityId], references: [id], onDelete: Cascade)
-  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  enrollments Enrollment[]
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
+  id             String           @id @default(cuid())
+  communityId    String
+  userId         String
+  role           CommunityRole    @default(MEMBER)
+  status         MembershipStatus @default(ACTIVE)
+  xp             Int              @default(0)
+  level          Int              @default(1)
+  streakDays     Int              @default(0)
+  longestStreak  Int              @default(0)
+  lastActiveDay  String?
+  joinedAt       DateTime         @default(now())
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  community      Community        @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  user           User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  posts          Post[]
+  comments       Comment[]
+  postLikes      PostLike[]
+  commentLikes   CommentLike[]
+  enrollments    Enrollment[]
+  lessonProgress LessonProgress[]
+  quizAttempts   QuizAttempt[]
+  rsvps          EventRsvp[]
+  subscriptions  Subscription[]
+  xpEvents       XpEvent[]
+  badges         MemberBadge[]
+  reports        Report[]
 
   @@unique([communityId, userId])
+  @@unique([id, communityId])
+  @@index([communityId, status, xp])
   @@index([communityId, role, status])
   @@index([userId])
 }
@@ -157,27 +277,33 @@ model Invitation {
   invitedById String
   expiresAt   DateTime
   acceptedAt  DateTime?
+  revokedAt   DateTime?
   community   Community     @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  invitedBy   User          @relation(fields: [invitedById], references: [id], onDelete: Restrict)
   createdAt   DateTime      @default(now())
 
   @@index([communityId, email])
 }
 
 model PaymentConfig {
-  id                String          @id @default(cuid())
-  communityId       String          @unique
-  provider          PaymentProvider @default(MERCADO_PAGO)
-  mode              PaymentMode
-  countryCode       String
-  currency          String
-  collectorId       String?
-  platformAccountId String?
-  platformFeeBps    Int             @default(1000)
-  payoutDelayDays   Int             @default(30)
-  enabled           Boolean         @default(false)
-  community         Community       @relation(fields: [communityId], references: [id], onDelete: Cascade)
-  createdAt         DateTime        @default(now())
-  updatedAt         DateTime        @updatedAt
+  id                    String          @id @default(cuid())
+  communityId           String          @unique
+  provider              PaymentProvider @default(MERCADO_PAGO)
+  mode                  PaymentMode     @default(PLATFORM)
+  countryCode           String
+  currency              String
+  collectorId           String?
+  platformAccountId     String?
+  publicKey             String?
+  accessTokenEncrypted  String?
+  refreshTokenEncrypted String?
+  tokenExpiresAt        DateTime?
+  platformFeeBps        Int             @default(1000)
+  payoutDelayDays       Int             @default(30)
+  enabled               Boolean         @default(false)
+  community             Community       @relation(fields: [communityId], references: [id], onDelete: Restrict)
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
 }
 
 model Plan {
@@ -189,19 +315,22 @@ model Plan {
   currency      String
   interval      BillingInterval
   active        Boolean         @default(true)
-  community     Community       @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  community     Community       @relation(fields: [communityId], references: [id], onDelete: Restrict)
   subscriptions Subscription[]
+  courses       Course[]
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @updatedAt
 
+  @@unique([id, communityId])
   @@index([communityId, active])
 }
 
 model Subscription {
   id                     String             @id @default(cuid())
   communityId            String
-  userId                 String
+  memberId               String
   planId                 String
+  provider               PaymentProvider    @default(MANUAL)
   providerSubscriptionId String?            @unique
   status                 SubscriptionStatus @default(PENDING)
   amount                 Decimal            @db.Decimal(18, 2)
@@ -209,40 +338,41 @@ model Subscription {
   currentPeriodStart     DateTime?
   currentPeriodEnd       DateTime?
   cancelledAt            DateTime?
-  community              Community          @relation(fields: [communityId], references: [id], onDelete: Cascade)
-  plan                   Plan               @relation(fields: [planId], references: [id])
-  user                   User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  community              Community          @relation(fields: [communityId], references: [id], onDelete: Restrict)
+  plan                   Plan               @relation(fields: [planId, communityId], references: [id, communityId], onDelete: Restrict)
+  member                 CommunityMember    @relation(fields: [memberId, communityId], references: [id, communityId], onDelete: Restrict)
   payments               Payment[]
   createdAt              DateTime           @default(now())
   updatedAt              DateTime           @updatedAt
 
   @@index([communityId, status])
-  @@index([userId])
+  @@index([memberId, status])
 }
 
 model Payment {
-  id                   String        @id @default(cuid())
+  id                   String          @id @default(cuid())
   communityId          String
   userId               String
   subscriptionId       String?
-  providerPaymentId    String?       @unique
+  provider             PaymentProvider @default(MERCADO_PAGO)
+  providerPaymentId    String?         @unique
   providerPreferenceId String?
-  status               PaymentStatus @default(PENDING)
-  amount               Decimal       @db.Decimal(18, 2)
+  status               PaymentStatus   @default(PENDING)
+  amount               Decimal         @db.Decimal(18, 2)
   currency             String
-  commissionAmount     Decimal       @db.Decimal(18, 2)
-  netAmount            Decimal       @db.Decimal(18, 2)
+  commissionAmount     Decimal         @db.Decimal(18, 2)
+  netAmount            Decimal         @db.Decimal(18, 2)
   payerEmail           String?
   paymentMethod        String?
   paidAt               DateTime?
   releasedAt           DateTime?
   rawStatus            String?
-  community            Community     @relation(fields: [communityId], references: [id], onDelete: Cascade)
-  user                 User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  subscription         Subscription? @relation(fields: [subscriptionId], references: [id])
+  community            Community       @relation(fields: [communityId], references: [id], onDelete: Restrict)
+  user                 User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  subscription         Subscription?   @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
   ledgerEntries        LedgerEntry[]
-  createdAt            DateTime      @default(now())
-  updatedAt            DateTime      @updatedAt
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
 
   @@index([communityId, status, createdAt])
   @@index([userId])
@@ -253,116 +383,17 @@ model LedgerEntry {
   communityId      String
   paymentId        String?
   type             LedgerEntryType
-  grossAmount      Decimal?        @db.Decimal(18, 2)
-  commissionAmount Decimal?        @db.Decimal(18, 2)
-  netAmount        Decimal?        @db.Decimal(18, 2)
+  grossAmount      Decimal         @db.Decimal(18, 2)
+  commissionAmount Decimal         @db.Decimal(18, 2)
+  netAmount        Decimal         @db.Decimal(18, 2)
   currency         String
   description      String
-  community        Community       @relation(fields: [communityId], references: [id], onDelete: Cascade)
-  payment          Payment?        @relation(fields: [paymentId], references: [id])
+  community        Community       @relation(fields: [communityId], references: [id], onDelete: Restrict)
+  payment          Payment?        @relation(fields: [paymentId], references: [id], onDelete: Restrict)
   createdAt        DateTime        @default(now())
 
+  @@unique([paymentId, type])
   @@index([communityId, createdAt])
-  @@index([paymentId])
-}
-
-model Course {
-  id          String       @id @default(cuid())
-  communityId String
-  title       String
-  slug        String
-  description String?
-  coverUrl    String?
-  status      CourseStatus @default(DRAFT)
-  community   Community    @relation(fields: [communityId], references: [id], onDelete: Cascade)
-  lessons     Lesson[]
-  enrollments Enrollment[]
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
-
-  @@unique([communityId, slug])
-  @@index([communityId, status])
-}
-
-model Lesson {
-  id              String   @id @default(cuid())
-  courseId        String
-  title           String
-  slug            String
-  position        Int
-  content         Json?
-  durationMinutes Int?
-  published       Boolean  @default(false)
-  course          Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @default(now())
-
-  @@unique([courseId, slug])
-  @@unique([courseId, position])
-}
-
-model Enrollment {
-  id              String          @id @default(cuid())
-  communityId     String
-  courseId        String
-  memberId        String
-  progressPercent Int             @default(0)
-  completedAt     DateTime?
-  communityMember CommunityMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
-  course          Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime        @default(now())
-  community       Community       @relation(fields: [communityId], references: [id])
-
-  @@unique([courseId, memberId])
-  @@index([communityId, memberId])
-}
-
-model Post {
-  id          String    @id @default(cuid())
-  communityId String
-  authorId    String
-  body        String
-  pinned      Boolean   @default(false)
-  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
-  author      User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  comments    Comment[]
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @default(now())
-
-  @@index([communityId, createdAt])
-}
-
-model Comment {
-  id          String    @id @default(cuid())
-  communityId String
-  postId      String
-  authorId    String
-  body        String
-  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
-  post        Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
-  author      User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @default(now())
-
-  @@index([communityId, postId])
-}
-
-model AuditLog {
-  id          String     @id @default(cuid())
-  communityId String?
-  actorId     String
-  action      String
-  targetType  String
-  targetId    String?
-  metadata    Json?
-  ipAddress   String?
-  community   Community? @relation(fields: [communityId], references: [id], onDelete: SetNull)
-  actor       User       @relation(fields: [actorId], references: [id], onDelete: Cascade)
-  createdAt   DateTime   @default(now())
-
-  @@index([communityId, createdAt])
-  @@index([actorId])
 }
 
 model WebhookEvent {
@@ -375,4 +406,355 @@ model WebhookEvent {
   createdAt       DateTime        @default(now())
 
   @@unique([provider, providerEventId])
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  communityId String
+  name        String
+  slug        String
+  position    Int       @default(0)
+  staffOnly   Boolean   @default(false)
+  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  posts       Post[]
+  createdAt   DateTime  @default(now())
+
+  @@unique([communityId, slug])
+  @@unique([id, communityId])
+}
+
+model Post {
+  id           String          @id @default(cuid())
+  communityId  String
+  categoryId   String
+  authorId     String
+  title        String
+  body         String
+  pinned       Boolean         @default(false)
+  locked       Boolean         @default(false)
+  hiddenAt     DateTime?
+  likeCount    Int             @default(0)
+  commentCount Int             @default(0)
+  community    Community       @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  category     Category        @relation(fields: [categoryId, communityId], references: [id, communityId], onDelete: Restrict)
+  author       CommunityMember @relation(fields: [authorId, communityId], references: [id, communityId], onDelete: Restrict)
+  comments     Comment[]
+  likes        PostLike[]
+  reports      Report[]
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  @@unique([id, communityId])
+  @@index([communityId, hiddenAt, pinned, createdAt])
+  @@index([authorId])
+}
+
+model Comment {
+  id          String          @id @default(cuid())
+  communityId String
+  postId      String
+  authorId    String
+  parentId    String?
+  body        String
+  likeCount   Int             @default(0)
+  hiddenAt    DateTime?
+  community   Community       @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  post        Post            @relation(fields: [postId, communityId], references: [id, communityId], onDelete: Cascade)
+  author      CommunityMember @relation(fields: [authorId, communityId], references: [id, communityId], onDelete: Restrict)
+  parent      Comment?        @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies     Comment[]       @relation("CommentReplies")
+  likes       CommentLike[]
+  reports     Report[]
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([postId, createdAt])
+  @@index([authorId])
+}
+
+model PostLike {
+  postId    String
+  memberId  String
+  post      Post            @relation(fields: [postId], references: [id], onDelete: Cascade)
+  member    CommunityMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  createdAt DateTime        @default(now())
+
+  @@id([postId, memberId])
+}
+
+model CommentLike {
+  commentId String
+  memberId  String
+  comment   Comment         @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  member    CommunityMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  createdAt DateTime        @default(now())
+
+  @@id([commentId, memberId])
+}
+
+model Report {
+  id          String          @id @default(cuid())
+  communityId String
+  reporterId  String
+  postId      String?
+  commentId   String?
+  reason      String
+  status      ReportStatus    @default(OPEN)
+  community   Community       @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  reporter    CommunityMember @relation(fields: [reporterId, communityId], references: [id, communityId], onDelete: Cascade)
+  post        Post?           @relation(fields: [postId], references: [id], onDelete: Cascade)
+  comment     Comment?        @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  createdAt   DateTime        @default(now())
+
+  @@index([communityId, status])
+}
+
+model Course {
+  id            String         @id @default(cuid())
+  communityId   String
+  title         String
+  slug          String
+  summary       String?
+  coverUrl      String?
+  status        CourseStatus   @default(DRAFT)
+  access        CourseAccess   @default(OPEN)
+  requiredLevel Int?
+  planId        String?
+  position      Int            @default(0)
+  community     Community      @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  plan          Plan?          @relation(fields: [planId], references: [id], onDelete: SetNull)
+  modules       CourseModule[]
+  lessons       Lesson[]
+  enrollments   Enrollment[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@unique([communityId, slug])
+  @@unique([id, communityId])
+  @@index([communityId, status])
+}
+
+model CourseModule {
+  id        String   @id @default(cuid())
+  courseId  String
+  title     String
+  position  Int
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons   Lesson[]
+  createdAt DateTime @default(now())
+
+  @@index([courseId, position])
+}
+
+model Lesson {
+  id              String           @id @default(cuid())
+  courseId        String
+  moduleId        String
+  title           String
+  slug            String
+  position        Int
+  body            String           @default("")
+  videoUrl        String?
+  durationMinutes Int?
+  published       Boolean          @default(false)
+  course          Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  module          CourseModule     @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  progress        LessonProgress[]
+  quiz            Quiz?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@unique([courseId, slug])
+  @@index([moduleId, position])
+}
+
+model LessonProgress {
+  lessonId    String
+  memberId    String
+  completedAt DateTime        @default(now())
+  lesson      Lesson          @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  member      CommunityMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@id([lessonId, memberId])
+  @@index([memberId])
+}
+
+model Enrollment {
+  id              String          @id @default(cuid())
+  communityId     String
+  courseId        String
+  memberId        String
+  progressPercent Int             @default(0)
+  completedAt     DateTime?
+  certificateCode String?         @unique
+  community       Community       @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  member          CommunityMember @relation(fields: [memberId, communityId], references: [id, communityId], onDelete: Cascade)
+  course          Course          @relation(fields: [courseId, communityId], references: [id, communityId], onDelete: Cascade)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@unique([courseId, memberId])
+  @@index([communityId, memberId])
+}
+
+model Quiz {
+  id          String         @id @default(cuid())
+  lessonId    String         @unique
+  passPercent Int            @default(70)
+  lesson      Lesson         @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  questions   QuizQuestion[]
+  attempts    QuizAttempt[]
+  createdAt   DateTime       @default(now())
+}
+
+// `options` es un arreglo JSON de strings. `correctIndex` nunca se envía al cliente.
+model QuizQuestion {
+  id           String @id @default(cuid())
+  quizId       String
+  prompt       String
+  options      Json
+  correctIndex Int
+  position     Int
+  quiz         Quiz   @relation(fields: [quizId], references: [id], onDelete: Cascade)
+
+  @@index([quizId, position])
+}
+
+model QuizAttempt {
+  id           String          @id @default(cuid())
+  quizId       String
+  memberId     String
+  scorePercent Int
+  passed       Boolean
+  quiz         Quiz            @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  member       CommunityMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  createdAt    DateTime        @default(now())
+
+  @@index([quizId, memberId])
+}
+
+model Event {
+  id          String      @id @default(cuid())
+  communityId String
+  title       String
+  description String?
+  location    String?
+  startsAt    DateTime
+  endsAt      DateTime?
+  community   Community   @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  rsvps       EventRsvp[]
+  createdAt   DateTime    @default(now())
+
+  @@index([communityId, startsAt])
+}
+
+model EventRsvp {
+  eventId   String
+  memberId  String
+  event     Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  member    CommunityMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  createdAt DateTime        @default(now())
+
+  @@id([eventId, memberId])
+}
+
+model GamificationConfig {
+  id              String    @id @default(cuid())
+  communityId     String    @unique
+  enabled         Boolean   @default(true)
+  xpPost          Int       @default(5)
+  xpComment       Int       @default(2)
+  xpLikeReceived  Int       @default(1)
+  xpLesson        Int       @default(10)
+  xpCourse        Int       @default(50)
+  xpQuiz          Int       @default(15)
+  xpEvent         Int       @default(5)
+  socialDailyCap  Int       @default(30)
+  community       Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  updatedAt       DateTime  @updatedAt
+}
+
+model Level {
+  id          String    @id @default(cuid())
+  communityId String
+  level       Int
+  name        String
+  xpRequired  Int
+  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+
+  @@unique([communityId, level])
+}
+
+model Badge {
+  id          String        @id @default(cuid())
+  communityId String
+  name        String
+  description String
+  icon        String        @default("award")
+  rule        BadgeRule
+  threshold   Int           @default(1)
+  active      Boolean       @default(true)
+  community   Community     @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  holders     MemberBadge[]
+  createdAt   DateTime      @default(now())
+
+  @@index([communityId, active])
+}
+
+model MemberBadge {
+  memberId  String
+  badgeId   String
+  member    CommunityMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  badge     Badge           @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+  awardedAt DateTime        @default(now())
+
+  @@id([memberId, badgeId])
+}
+
+// `sourceKey` hace idempotente cada premio: una misma acción no suma XP dos veces.
+model XpEvent {
+  id          String          @id @default(cuid())
+  communityId String
+  memberId    String
+  action      XpAction
+  points      Int
+  sourceKey   String
+  note        String?
+  community   Community       @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  member      CommunityMember @relation(fields: [memberId, communityId], references: [id, communityId], onDelete: Cascade)
+  createdAt   DateTime        @default(now())
+
+  @@unique([memberId, sourceKey])
+  @@index([communityId, createdAt])
+}
+
+model Notification {
+  id          String           @id @default(cuid())
+  userId      String
+  communityId String?
+  type        NotificationType
+  title       String
+  href        String
+  readAt      DateTime?
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  community   Community?       @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  createdAt   DateTime         @default(now())
+
+  @@index([userId, readAt, createdAt])
+}
+
+model AuditLog {
+  id          String     @id @default(cuid())
+  communityId String?
+  actorId     String
+  action      String
+  targetType  String
+  targetId    String?
+  metadata    Json?
+  community   Community? @relation(fields: [communityId], references: [id], onDelete: Restrict)
+  actor       User       @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  createdAt   DateTime   @default(now())
+
+  @@index([communityId, createdAt])
+  @@index([actorId])
 }
