@@ -9,6 +9,7 @@ import { audit } from "@/src/lib/community";
 import { prisma } from "@/src/lib/db";
 import { slugify } from "@/src/lib/format";
 import { levelThresholdsAreValid } from "@/src/lib/gamification/levels";
+import { organizationTypes } from "@/src/lib/organization";
 import { checkbox, hexColor, optionalHttpsUrl, positiveInt } from "@/src/lib/validation";
 
 const refresh = (slug: string) => revalidatePath(`/community/${slug}`, "layout");
@@ -27,6 +28,9 @@ export async function updateCommunity(_: ActionResult, formData: FormData): Prom
         accentColor: hexColor,
         visibility: z.enum(["PUBLIC", "PRIVATE"]),
         joinPolicy: z.enum(["OPEN", "APPROVAL", "PAID"]),
+        organizationType: z.enum(organizationTypes),
+        legalName: z.string().trim().max(120, "El nombre legal admite hasta 120 caracteres."),
+        website: optionalHttpsUrl,
         currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, "Usa un código de moneda de 3 letras."),
         timezone: z.string().trim().refine((value) => {
           try {
@@ -52,6 +56,14 @@ export async function updateCommunity(_: ActionResult, formData: FormData): Prom
           accentColor: data.accentColor,
           visibility: data.visibility,
           joinPolicy: data.joinPolicy,
+          organizationType: data.organizationType,
+          legalName: data.legalName || null,
+          website: data.website,
+          // Cambiar la identidad legal invalida la verificación anterior.
+          verifiedAt:
+            data.organizationType === community.organizationType && (data.legalName || null) === community.legalName
+              ? community.verifiedAt
+              : null,
           currency: data.currency,
           timezone: data.timezone,
         },

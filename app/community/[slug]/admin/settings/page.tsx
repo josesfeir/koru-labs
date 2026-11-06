@@ -8,6 +8,7 @@ import { Field, PageHeading, SubmitButton } from "@/src/components/ui";
 import { requirePagePermission } from "@/src/lib/auth/guards";
 import { can } from "@/src/lib/auth/permissions";
 import { prisma } from "@/src/lib/db";
+import { organizationLabels, organizationTypes } from "@/src/lib/organization";
 
 export const metadata: Metadata = { title: "Ajustes" };
 
@@ -62,6 +63,15 @@ export default async function SettingsPage({ params }: { params: Promise<{ slug:
               <option value="PAID">De pago</option>
             </select>
           </Field>
+          <Field label="Tipo de organización" hint="Cambiarlo, o cambiar el nombre legal, quita la verificación.">
+            <select name="organizationType" defaultValue={community.organizationType}>
+              {organizationTypes.map((type) => (
+                <option key={type} value={type}>{organizationLabels[type]}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Nombre legal"><input name="legalName" defaultValue={community.legalName ?? ""} maxLength={120} /></Field>
+          <Field label="Sitio web"><input name="website" type="url" defaultValue={community.website ?? ""} /></Field>
           <Field label="Moneda"><input name="currency" defaultValue={community.currency} maxLength={3} required /></Field>
           <Field label="Zona horaria"><input name="timezone" defaultValue={community.timezone} required /></Field>
           <div className="span-2"><SubmitButton>Guardar cambios</SubmitButton></div>

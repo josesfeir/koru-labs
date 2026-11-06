@@ -7,12 +7,14 @@ import { CommunityLogo } from "@/src/components/community-logo";
 import { Markdown } from "@/src/components/markdown";
 import { SiteHeader } from "@/src/components/site-header";
 import { SubmitButton } from "@/src/components/ui";
+import { brandForCommunity } from "@/src/lib/brand";
 import { getActivePlanIds } from "@/src/lib/community";
 import { getCommunity, getMembership, requireCommunity } from "@/src/lib/auth/guards";
 import { isStaff } from "@/src/lib/auth/permissions";
 import { getCurrentUser } from "@/src/lib/auth/session";
 import { prisma } from "@/src/lib/db";
 import { formatMoney, intervalLabels } from "@/src/lib/format";
+import { isInstitution, organizationLabels } from "@/src/lib/organization";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -40,10 +42,11 @@ export default async function AboutPage({ params }: Props) {
     : [];
   const pendingIds = new Set(pendingPlans.map((plan) => plan.planId));
   const next = `/community/${slug}/about`;
+  const brand = community.whiteLabel?.status === "APPROVED" ? brandForCommunity(community) : undefined;
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeader brand={brand} />
       <main className="page page--narrow">
         {community.coverUrl && (
           <div className="about-cover">
@@ -59,6 +62,12 @@ export default async function AboutPage({ params }: Props) {
             <p className="small muted">
               {memberCount} {memberCount === 1 ? "miembro" : "miembros"} · {courseCount} {courseCount === 1 ? "curso" : "cursos"}
             </p>
+            {(isInstitution(community.organizationType) || community.verifiedAt) && (
+              <div className="row" style={{ marginTop: 6 }}>
+                {isInstitution(community.organizationType) && <span className="tag">{organizationLabels[community.organizationType]}</span>}
+                {community.verifiedAt && <span className="tag tag--ok">Verificada</span>}
+              </div>
+            )}
           </div>
         </div>
 

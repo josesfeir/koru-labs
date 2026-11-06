@@ -8,7 +8,10 @@ import { can, isStaff, type Permission } from "./permissions";
 import { getCurrentUser, requireUser } from "./session";
 
 export const getCommunity = cache(async (slug: string) => {
-  return prisma.community.findFirst({ where: { slug, deletedAt: null } });
+  return prisma.community.findFirst({
+    where: { slug, deletedAt: null, suspendedAt: null },
+    include: { whiteLabel: true },
+  });
 });
 
 export async function requireCommunity(slug: string) {

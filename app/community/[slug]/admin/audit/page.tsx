@@ -29,6 +29,16 @@ const labels: Record<string, string> = {
   "comment.hidden": "Ocultó un comentario",
   "report.resolved": "Resolvió un reporte",
   "report.dismissed": "Descartó un reporte",
+  "whitelabel.requested": "Solicitó marca blanca",
+  "whitelabel.approved": "Aprobó la marca blanca",
+  "whitelabel.rejected": "Rechazó la marca blanca",
+  "whitelabel.revoked": "Revocó la marca blanca",
+  "community.verified": "Verificó la comunidad",
+  "community.unverified": "Quitó la verificación",
+  "community.suspended": "Suspendió la comunidad",
+  "community.reactivated": "Reactivó la comunidad",
+  "apikey.created": "Creó una clave de API",
+  "apikey.revoked": "Revocó una clave de API",
 };
 
 export default async function AuditPage({ params }: { params: Promise<{ slug: string }> }) {

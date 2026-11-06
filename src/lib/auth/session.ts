@@ -37,7 +37,7 @@ export const getCurrentUser = cache(async () => {
     where: { tokenHash: hashToken(token) },
     include: { user: { omit: { passwordHash: true } } },
   });
-  if (!session || session.expiresAt < new Date()) return null;
+  if (!session || session.expiresAt < new Date() || session.user.suspendedAt) return null;
   return session.user;
 });
 

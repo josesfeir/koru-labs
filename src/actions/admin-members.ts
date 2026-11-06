@@ -8,10 +8,10 @@ import { fields, run, UserError, type ActionResult } from "@/src/lib/action";
 import { requirePermission } from "@/src/lib/auth/guards";
 import { canAssignRole, communityRoles, outranks } from "@/src/lib/auth/permissions";
 import { verifyPassword } from "@/src/lib/auth/password";
-import { createToken, hashToken } from "@/src/lib/auth/tokens";
+import { brandForCommunity } from "@/src/lib/brand";
 import { audit } from "@/src/lib/community";
 import { prisma } from "@/src/lib/db";
-import { appUrl, sendEmail } from "@/src/lib/email";
+import { createInvitation } from "@/src/lib/invitations";
 import { adjustXp } from "@/src/lib/gamification/award";
 
 const refresh = (slug: string) => revalidatePath(`/community/${slug}`, "layout");
@@ -201,37 +201,13 @@ export async function inviteMember(_: ActionResult, formData: FormData): Promise
     }
     if (data.role === "OWNER") throw new UserError("La propiedad solo cambia por transferencia.");
 
-    const token = createToken();
-    await prisma.$transaction(async (tx) => {
-      await tx.invitation.updateMany({
-        where: { communityId: community.id, email: data.email, acceptedAt: null, revokedAt: null },
-        data: { revokedAt: new Date() },
-      });
-      await tx.invitation.create({
-        data: {
-          communityId: community.id,
-          email: data.email,
-          role: data.role,
-          tokenHash: hashToken(token),
-          invitedById: user.id,
-          expiresAt: new Date(Date.now() + 14 * 86_400_000),
-        },
-      });
-      await audit(tx, {
-        communityId: community.id,
-        actorId: user.id,
-        action: "invitation.created",
-        targetType: "Invitation",
-        metadata: { email: data.email, role: data.role },
-      });
+    const { link, sent } = await createInvitation({
+      community,
+      email: data.email,
+      role: data.role,
+      invitedBy: user,
+      brandName: brandForCommunity(community).name,
     });
-
-    const link = appUrl(`/invite/${token}`);
-    const sent = await sendEmail(
-      data.email,
-      `Te invitaron a ${community.name} en Koru Hub`,
-      `${user.name} te invitó a ${community.name}. Acepta aquí (vence en 14 días):\n\n${link}`,
-    );
     refresh(data.slug);
     return {
       message: sent ? `Invitación enviada a ${data.email}.` : "Invitación creada. Copia el enlace y compártelo:",

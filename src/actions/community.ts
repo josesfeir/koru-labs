@@ -8,6 +8,8 @@ import { fields, run, UserError, type ActionResult } from "@/src/lib/action";
 import { provisionCommunity } from "@/src/lib/community";
 import { prisma } from "@/src/lib/db";
 import { slugify } from "@/src/lib/format";
+import { organizationTypes } from "@/src/lib/organization";
+import { optionalHttpsUrl } from "@/src/lib/validation";
 import { rateLimit } from "@/src/lib/rate-limit";
 import { getMembership, requireCommunity } from "@/src/lib/auth/guards";
 import { requireUser } from "@/src/lib/auth/session";
@@ -22,6 +24,9 @@ export async function createCommunity(_: ActionResult, formData: FormData): Prom
         tagline: z.string().trim().max(120, "La frase admite hasta 120 caracteres."),
         visibility: z.enum(["PUBLIC", "PRIVATE"]),
         joinPolicy: z.enum(["OPEN", "APPROVAL", "PAID"]),
+        organizationType: z.enum(organizationTypes),
+        legalName: z.string().trim().max(120, "El nombre legal admite hasta 120 caracteres."),
+        website: optionalHttpsUrl,
       })
       .parse(fields(formData));
     await rateLimit(`create-community:${user.id}`, 5, 3600);
@@ -38,6 +43,9 @@ export async function createCommunity(_: ActionResult, formData: FormData): Prom
           tagline: data.tagline || null,
           visibility: data.visibility,
           joinPolicy: data.joinPolicy,
+          organizationType: data.organizationType,
+          legalName: data.legalName || null,
+          website: data.website,
         },
       });
       await tx.communityMember.create({

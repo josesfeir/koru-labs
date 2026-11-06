@@ -31,6 +31,8 @@ export const permissions = [
   "support.manage",
   "analytics.read",
   "audit.read",
+  "whitelabel.manage",
+  "api.manage",
 ] as const;
 
 export type Permission = (typeof permissions)[number];

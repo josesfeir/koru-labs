@@ -4,15 +4,19 @@ import "@fontsource-variable/manrope";
 import "./globals.css";
 
 import { themeScript } from "@/src/components/theme-toggle";
+import { getHostBrand } from "@/src/lib/brand";
 
-export const metadata: Metadata = {
-  title: {
-    default: "Koru Hub — Comunidades que crecen",
-    template: "%s · Koru Hub",
-  },
-  description:
-    "Crea tu comunidad con conversación, cursos, eventos y gamificación en un solo lugar, y adminístrala sin depender de nadie.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const brand = await getHostBrand();
+  if (brand.whiteLabel) {
+    return { title: { default: brand.name, template: `%s · ${brand.name}` } };
+  }
+  return {
+    title: { default: "Koru Hub — Comunidades que crecen", template: "%s · Koru Hub" },
+    description:
+      "Comunidades, cursos y gamificación para creadores, institutos, universidades y empresas, en un solo lugar.",
+  };
+}
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

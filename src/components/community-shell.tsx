@@ -11,7 +11,7 @@ import { ThemeToggle } from "./theme-toggle";
 
 type Props = {
   community: { name: string; slug: string; logoUrl: string | null; accentColor: string };
-  user: { id: string; name: string; image: string | null };
+  user: { id: string; name: string; image: string | null; platformRole: string };
   role: CommunityRole;
   children: ReactNode;
 };
@@ -43,7 +43,7 @@ export function CommunityShell({ community, user, role, children }: Props) {
             )}
             <ThemeToggle />
             <NotificationBell userId={user.id} />
-            <UserMenu name={user.name} image={user.image} />
+            <UserMenu name={user.name} image={user.image} platformRole={user.platformRole} />
           </div>
         </div>
         <nav className="community-tabs" aria-label="Secciones de la comunidad">

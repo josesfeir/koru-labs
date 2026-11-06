@@ -1,7 +1,30 @@
 import Image from "next/image";
 import Link from "next/link";
 
-export function BrandMark({ href = "/", compact = false }: { href?: string; compact?: boolean }) {
+import { getHostBrand, type Brand } from "@/src/lib/brand";
+
+/** Sin `brand` usa la del dominio. Con marca blanca aprobada no aparece nada de Koru Hub. */
+export async function BrandMark({
+  href = "/",
+  compact = false,
+  brand,
+}: {
+  href?: string;
+  compact?: boolean;
+  brand?: Brand;
+}) {
+  const resolved = brand ?? (await getHostBrand());
+  if (resolved.whiteLabel) {
+    return (
+      <Link className="brand" href={resolved.slug ? `/community/${resolved.slug}` : href} aria-label={`${resolved.name}, inicio`}>
+        {resolved.logoUrl && (
+          // eslint-disable-next-line @next/next/no-img-element -- URL externa configurada por la comunidad
+          <img className="brand__logo" src={resolved.logoUrl} alt="" referrerPolicy="no-referrer" />
+        )}
+        <span className="brand__word">{resolved.name}</span>
+      </Link>
+    );
+  }
   return (
     <Link className="brand" href={href} aria-label="Koru Hub, inicio">
       <Image src="/koru-logo-transparent.png" alt="" width={32} height={30} priority />

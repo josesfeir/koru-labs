@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { BrandMark } from "@/src/components/brand";
+import { brandForCommunity } from "@/src/lib/brand";
 import { prisma } from "@/src/lib/db";
 import { formatDate } from "@/src/lib/format";
 
@@ -10,12 +11,12 @@ export default async function VerifyPage({ params }: { params: Promise<{ code: s
   const { code } = await params;
   const enrollment = await prisma.enrollment.findUnique({
     where: { certificateCode: code },
-    include: { course: { include: { community: true } }, member: { include: { user: true } } },
+    include: { course: { include: { community: { include: { whiteLabel: true } } } }, member: { include: { user: true } } },
   });
   return (
     <main className="auth-page">
       <div className="auth-card">
-        <BrandMark />
+        <BrandMark brand={enrollment ? brandForCommunity(enrollment.course.community) : undefined} />
         {enrollment?.completedAt ? (
           <>
             <h1>Certificado válido</h1>

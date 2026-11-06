@@ -56,6 +56,7 @@ export async function login(_: ActionResult, formData: FormData): Promise<Action
     const user = await prisma.user.findUnique({ where: { email: data.email } });
     const valid = await verifyPassword(data.password, user?.passwordHash ?? DUMMY_HASH);
     if (!user || !valid) throw new UserError("Correo o contraseña incorrectos.");
+    if (user.suspendedAt) throw new UserError("Esta cuenta está suspendida.");
 
     await createSession(user.id);
     redirect(safeNext(formData.get("next")));

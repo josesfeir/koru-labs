@@ -2,6 +2,8 @@ import { Bell } from "lucide-react";
 import Link from "next/link";
 
 import { logout } from "@/src/actions/auth";
+import { getHostBrand, type Brand } from "@/src/lib/brand";
+import { isPlatformOwner } from "@/src/lib/auth/platform";
 import { getCurrentUser } from "@/src/lib/auth/session";
 import { prisma } from "@/src/lib/db";
 
@@ -19,7 +21,15 @@ export async function NotificationBell({ userId }: { userId: string }) {
   );
 }
 
-export function UserMenu({ name, image }: { name: string; image: string | null }) {
+export function UserMenu({
+  name,
+  image,
+  platformRole,
+}: {
+  name: string;
+  image: string | null;
+  platformRole: string;
+}) {
   return (
     <details className="user-menu">
       <summary aria-label="Abrir menú de cuenta">
@@ -29,6 +39,7 @@ export function UserMenu({ name, image }: { name: string; image: string | null }
         <strong>{name}</strong>
         <Link href="/dashboard">Mis comunidades</Link>
         <Link href="/settings">Mi cuenta</Link>
+        {isPlatformOwner({ platformRole }) && <Link href="/platform">Plataforma</Link>}
         <form action={logout}>
           <button type="submit">Cerrar sesión</button>
         </form>
@@ -37,21 +48,25 @@ export function UserMenu({ name, image }: { name: string; image: string | null }
   );
 }
 
-export async function SiteHeader() {
+export async function SiteHeader({ brand }: { brand?: Brand }) {
   const user = await getCurrentUser();
+  const resolved = brand ?? (await getHostBrand());
   return (
     <header className="site-header">
-      <BrandMark href={user ? "/dashboard" : "/"} />
-      <nav className="site-header__nav" aria-label="Principal">
-        <Link href="/discover">Descubrir</Link>
-        {user && <Link href="/dashboard">Mis comunidades</Link>}
-      </nav>
+      <BrandMark href={user ? "/dashboard" : "/"} brand={resolved} />
+      {!resolved.whiteLabel && (
+        <nav className="site-header__nav" aria-label="Principal">
+          <Link href="/discover">Descubrir</Link>
+          {user && <Link href="/dashboard">Mis comunidades</Link>}
+          <Link href="/docs">Documentación</Link>
+        </nav>
+      )}
       <div className="site-header__actions">
         <ThemeToggle />
         {user ? (
           <>
             <NotificationBell userId={user.id} />
-            <UserMenu name={user.name} image={user.image} />
+            <UserMenu name={user.name} image={user.image} platformRole={user.platformRole} />
           </>
         ) : (
           <>

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { BrandMark } from "@/src/components/brand";
 import { PrintButton } from "@/src/components/print-button";
 import { requireMember } from "@/src/lib/auth/guards";
+import { brandForCommunity } from "@/src/lib/brand";
 import { prisma } from "@/src/lib/db";
 import { appUrl } from "@/src/lib/email";
 import { formatDate } from "@/src/lib/format";
@@ -22,7 +23,7 @@ export default async function CertificatePage({ params }: { params: Promise<{ sl
   return (
     <main className="page page--narrow community-page stack">
       <section className="certificate">
-        <BrandMark />
+        <BrandMark brand={brandForCommunity(community)} />
         <p className="muted" style={{ marginTop: 28 }}>{community.name} certifica que</p>
         <h1>{user.name}</h1>
         <p>completó el curso</p>

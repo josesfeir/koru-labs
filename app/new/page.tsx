@@ -5,6 +5,7 @@ import { ActionForm } from "@/src/components/action-form";
 import { SiteHeader } from "@/src/components/site-header";
 import { Field, PageHeading, SubmitButton } from "@/src/components/ui";
 import { requireUser } from "@/src/lib/auth/session";
+import { organizationLabels, organizationTypes } from "@/src/lib/organization";
 
 export const metadata: Metadata = { title: "Crear comunidad" };
 
@@ -22,6 +23,19 @@ export default async function NewCommunityPage() {
             </Field>
             <Field label="Frase corta" hint="Cuenta en una línea para quién es tu comunidad.">
               <input name="tagline" maxLength={120} />
+            </Field>
+            <Field label="¿Qué tipo de organización es?" hint="Los institutos, universidades y empresas pueden obtener el sello de verificación.">
+              <select name="organizationType" defaultValue="CREATOR">
+                {organizationTypes.map((type) => (
+                  <option key={type} value={type}>{organizationLabels[type]}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Nombre legal (opcional)" hint="Razón social de la institución.">
+              <input name="legalName" maxLength={120} />
+            </Field>
+            <Field label="Sitio web (opcional)">
+              <input name="website" type="url" placeholder="https://" />
             </Field>
             <Field label="¿Quién puede encontrarla?">
               <select name="visibility" defaultValue="PUBLIC">

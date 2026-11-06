@@ -1,6 +1,6 @@
 /**
  * Datos de demostración para desarrollo. No se ejecuta durante el despliegue.
- * Cuentas: dueno@koruhub.test y miembro@koruhub.test (contraseña: koru-demo-1234).
+ * Cuentas: plataforma@, dueno@ y miembro@koruhub.test (contraseña: koru-demo-1234).
  */
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
@@ -29,6 +29,9 @@ async function main() {
   const camila = await person("camila@koruhub.test", "Camila Torres", "Enseño sistemas de diseño.");
   const tomas = await person("tomas@koruhub.test", "Tomás Rivera");
   const matias = await person("miembro@koruhub.test", "Matías Contreras", "Aprendiendo diseño de producto.");
+  await prisma.user.create({
+    data: { email: "plataforma@koruhub.test", name: "Dueño de plataforma", passwordHash, platformRole: "PLATFORM_OWNER" },
+  });
 
   const community = await prisma.community.create({
     data: {

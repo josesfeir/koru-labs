@@ -1,7 +1,9 @@
 import {
   BookOpen,
   CreditCard,
+  KeyRound,
   LayoutDashboard,
+  Palette,
   ScrollText,
   Settings,
   Shield,
@@ -26,6 +28,8 @@ const sections: { path: string; label: string; icon: typeof Users; permission: P
   { path: "/moderation", label: "Moderación", icon: Shield, permission: "moderation.manage" },
   { path: "/settings", label: "Ajustes", icon: Settings, permission: "community.update" },
   { path: "/audit", label: "Actividad", icon: ScrollText, permission: "audit.read" },
+  { path: "/white-label", label: "Marca blanca", icon: Palette, permission: "whitelabel.manage" },
+  { path: "/api", label: "API", icon: KeyRound, permission: "api.manage" },
 ];
 
 export default async function AdminLayout({

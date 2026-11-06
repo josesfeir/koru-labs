@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { spiralPath } from "@/src/components/brand";
 import { SiteHeader } from "@/src/components/site-header";
 import { getCurrentUser } from "@/src/lib/auth/session";
+import { getHostBrand } from "@/src/lib/brand";
 
 const features = [
   ["Conversación", "Un muro con categorías, comentarios y me gusta. Publicar es tan simple como en cualquier red social, pero en tu espacio y con tus reglas."],
@@ -21,7 +22,16 @@ const ownerPowers = [
   "Registro de actividad de cada acción sensible",
 ];
 
+const institutionPowers = [
+  "Perfil institucional con verificación",
+  "Marca blanca con tu nombre, logo y dominio, sujeta a aprobación",
+  "API para conectar tus sistemas y matricular estudiantes",
+  "Roles para coordinación, docencia y soporte",
+];
+
 export default async function HomePage() {
+  const brand = await getHostBrand();
+  if (brand.slug) redirect(`/community/${brand.slug}`);
   if (await getCurrentUser()) redirect("/dashboard");
 
   return (
@@ -59,11 +69,21 @@ export default async function HomePage() {
         </section>
 
         <section className="landing-section owner-split">
-          <h2 style={{ fontSize: "clamp(1.9rem, 3.8vw, 3rem)", fontWeight: 800, letterSpacing: "-0.03em", lineHeight: 1.08 }}>
-            Tú diriges. La plataforma se encarga del resto.
-          </h2>
+          <h2 className="landing-heading">Tú diriges. La plataforma se encarga del resto.</h2>
           <ul>
             {ownerPowers.map((power) => (
+              <li key={power}>
+                <Check size={18} aria-hidden />
+                {power}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="landing-section owner-split">
+          <h2 className="landing-heading">También para institutos, universidades y empresas.</h2>
+          <ul>
+            {institutionPowers.map((power) => (
               <li key={power}>
                 <Check size={18} aria-hidden />
                 {power}
@@ -80,7 +100,10 @@ export default async function HomePage() {
       </main>
       <footer className="site-footer">
         <span>Koru Hub</span>
-        <Link href="/discover">Descubrir comunidades</Link>
+        <span className="row">
+          <Link href="/discover">Descubrir comunidades</Link>
+          <Link href="/docs">Documentación</Link>
+        </span>
       </footer>
     </>
   );

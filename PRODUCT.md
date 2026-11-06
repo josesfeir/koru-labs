@@ -30,7 +30,10 @@ A multi-tenant operating system for independent communities that combines a Skoo
 - The owner invites administrators, managers, agents, moderators, and instructors with scoped permissions.
 - The owner configures branding, plans, courses, content, and payment settings.
 - Customers purchase community access through Mercado Pago in the community's supported local currency.
-- Platform staff administer the marketplace independently of community owners.
+- One Platform Owner account administers the platform: verifies institutions, approves white-label requests, and suspends communities or users.
+- Community tenants can be creators, training institutes, universities, companies, or non-profits.
+- White-label branding activates only after Platform Owner approval.
+- A public REST API with per-community keys lets organizations connect external systems.
 
 ## Capabilities and Constraints
 

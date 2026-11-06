@@ -27,12 +27,25 @@ Hecha con Next.js 16, React 19, Prisma 7 y PostgreSQL. Lista para desplegar en V
 - Moderación de reportes y registro de actividad
 - Marca, acceso, categorías, transferencia y eliminación de la comunidad
 
+**Para instituciones**
+
+- Tipos de organización: creador, instituto, universidad, empresa y sin fines de lucro
+- Sello de verificación, otorgado por el Platform Owner
+- Marca blanca con nombre, logo y dominio propio, sujeta a aprobación
+- API con claves por comunidad para conectar sistemas externos
+
+**Para el Platform Owner**
+
+- Panel global en `/platform`, invisible para el resto (responde 404)
+- Aprobar, rechazar y revocar marcas blancas
+- Verificar y suspender comunidades, y suspender usuarios
+
 ## Pendiente
 
 - **Pasarela de pago.** Hoy no se cobra dinero: el miembro solicita un plan y el dueño lo activa a mano. El contrato y los pasos de integración están en [`src/lib/payments/gateway.ts`](src/lib/payments/gateway.ts). El webhook `/api/webhooks/mercadopago` responde 501 hasta entonces. Las tablas `Payment`, `LedgerEntry`, `WebhookEvent` y `PaymentConfig` ya existen.
 - **Subida de archivos.** Logos, portadas y fotos se configuran con una URL `https`.
 - **Verificación de correo.** Las cuentas se crean sin confirmar el correo.
-- **Administración global de la plataforma.** El rol existe en la base de datos, pero aún no tiene pantallas.
+- **Correo con Brevo por SMTP y verificación en 2 pasos.** Esperan a tener dominio propio.
 - **Mensajes directos.**
 
 ## Desarrollo local
@@ -61,7 +74,7 @@ npm run db:seed
 npm run dev
 ```
 
-El seed crea la comunidad demo `/community/circulo-de-diseno`. Las cuentas `dueno@koruhub.test` y `miembro@koruhub.test` usan la contraseña `koru-demo-1234`. Nunca ejecutes el seed en producción.
+El seed crea la comunidad demo `/community/circulo-de-diseno`. Las cuentas `plataforma@koruhub.test`, `dueno@koruhub.test` y `miembro@koruhub.test` usan la contraseña `koru-demo-1234`. Nunca ejecutes el seed en producción.
 
 ```bash
 npm run test
@@ -87,6 +100,31 @@ npm run test
 
 **Previews:** las migraciones corren en cada despliegue. Usa una base o rama distinta para Preview, para que un cambio en revisión no toque la base de producción.
 
+## Platform Owner
+
+El rol se asigna solo por SQL, y la base admite una única cuenta con él. Después de desplegar y registrarte, ejecuta en el SQL Editor de Neon:
+
+```sql
+UPDATE "User"
+SET "platformRole" = 'PLATFORM_OWNER'
+WHERE email = 'tu-correo@ejemplo.com';
+```
+
+Para traspasar el rol, primero devuelve la cuenta actual a `USER`.
+
+## Marca blanca con dominio propio
+
+Aprobar la solicitud en `/platform/white-label` activa la marca. Para que el dominio funcione, además hay que agregarlo en Vercel, en **Settings → Domains**, y crear el registro DNS que Vercel indique. Después, la raíz de ese dominio abre la comunidad.
+
+Los enlaces de invitación usan siempre `APP_URL`.
+
+## API pública
+
+- Documentación: `/docs`
+- Especificación OpenAPI: `/api/v1/openapi.json`
+
+`src/lib/api/spec.ts` es la fuente única: de ahí salen la referencia y el OpenAPI. Para agregar un endpoint, añádelo ahí y crea su ruta en `app/api/v1`. Un test falla si falta la ruta.
+
 ## Arquitectura
 
 - `app/`: rutas. `community/[slug]/(member)` es el área de miembros y `community/[slug]/admin` el panel.
@@ -102,6 +140,8 @@ Reglas que conviene mantener:
 - Comunidades y usuarios no se eliminan físicamente. Pagos, ledger y auditoría usan `Restrict`.
 - Cada premio de XP tiene un `sourceKey` único, así que una acción no suma dos veces.
 - `correctIndex` nunca se selecciona en consultas que llegan al cliente.
+- En la API, el tenant sale siempre de la clave, nunca de la petición.
+- Cambiar la marca o el dominio de una marca blanca aprobada la devuelve a revisión.
 - El acceso de pago solo debe activarse desde un webhook verificado, nunca desde el redirect del navegador.
 
 Este proyecto toma ideas de producto de Moodle, block_xp, Discourse, LearnHouse, doodle y Roost, pero no contiene código de ellos.
