@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { login } from "@/src/actions/auth";
 import { ActionForm } from "@/src/components/action-form";
 import { BrandMark } from "@/src/components/brand";
+import { PlatformPixel } from "@/src/components/pixels";
 import { Field, SubmitButton } from "@/src/components/ui";
 import { getCurrentUser } from "@/src/lib/auth/session";
 
@@ -34,6 +35,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <Link className="link" href="/forgot">Olvidé mi contraseña</Link>
         </div>
       </div>
+      <PlatformPixel path="/login" />
     </main>
   );
 }

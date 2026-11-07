@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { register } from "@/src/actions/auth";
 import { ActionForm } from "@/src/components/action-form";
 import { BrandMark } from "@/src/components/brand";
+import { PlatformPixel } from "@/src/components/pixels";
 import { Field, SubmitButton } from "@/src/components/ui";
 import { getCurrentUser } from "@/src/lib/auth/session";
 
@@ -35,6 +36,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
           <Link className="link" href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"}>Ya tengo cuenta</Link>
         </div>
       </div>
+      <PlatformPixel path="/register" />
     </main>
   );
 }

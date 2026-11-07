@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { CommunityLogo } from "@/src/components/community-logo";
+import { PlatformPixel } from "@/src/components/pixels";
 import { SiteHeader } from "@/src/components/site-header";
 import { EmptyState, PageHeading } from "@/src/components/ui";
 import { prisma } from "@/src/lib/db";
@@ -81,6 +82,7 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
           </div>
         )}
       </main>
+      <PlatformPixel path="/discover" />
     </>
   );
 }

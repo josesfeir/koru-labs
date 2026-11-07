@@ -5,6 +5,8 @@ import { joinCommunity, leaveCommunity, requestPlan } from "@/src/actions/commun
 import { ActionForm } from "@/src/components/action-form";
 import { CommunityLogo } from "@/src/components/community-logo";
 import { Markdown } from "@/src/components/markdown";
+import { CookiePreferencesButton } from "@/src/components/meta-pixel";
+import { CommunityPixel } from "@/src/components/pixels";
 import { SiteHeader } from "@/src/components/site-header";
 import { SubmitButton } from "@/src/components/ui";
 import { brandForCommunity } from "@/src/lib/brand";
@@ -134,7 +136,16 @@ export default async function AboutPage({ params }: Props) {
             <SubmitButton variant="quiet" small>Salir de la comunidad</SubmitButton>
           </ActionForm>
         )}
+        {community.metaPixel?.enabled && (
+          <p className="small muted" style={{ marginTop: 20 }}><CookiePreferencesButton /></p>
+        )}
       </main>
+      <CommunityPixel
+        communityId={community.id}
+        path={next}
+        brandName={brand?.name ?? community.name}
+        content={{ content_name: community.name, content_category: "community", content_ids: [community.id] }}
+      />
     </>
   );
 }

@@ -33,6 +33,7 @@ export const permissions = [
   "audit.read",
   "whitelabel.manage",
   "api.manage",
+  "marketing.manage",
 ] as const;
 
 export type Permission = (typeof permissions)[number];
@@ -56,6 +57,7 @@ const rolePermissions: Record<CommunityRole, readonly Permission[]> = {
     "support.manage",
     "analytics.read",
     "audit.read",
+    "marketing.manage",
   ],
   COMMUNITY_MANAGER: [
     "community.read",

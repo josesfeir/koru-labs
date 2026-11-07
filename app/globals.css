@@ -524,3 +524,22 @@ input[type="color"] { width: 56px; height: 42px; padding: 3px; border: 1px solid
   .community-header, .bottom-tabs, .site-header, .no-print { display: none !important; }
   .certificate { border-color: #b88655; }
 }
+
+/* Consentimiento de medición: aceptar y rechazar con el mismo peso visual. */
+.consent-banner {
+  position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 50; margin-inline: auto; max-width: 640px;
+  display: flex; align-items: center; gap: 16px; padding: 16px 18px;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--border-strong); border-radius: 14px;
+  box-shadow: var(--shadow); font-size: 0.9rem; line-height: 1.5;
+}
+.consent-banner p { margin: 0; }
+.consent-banner__actions { display: flex; gap: 8px; flex-shrink: 0; }
+@media (max-width: 560px) {
+  .consent-banner { flex-direction: column; align-items: stretch; }
+  .consent-banner__actions > * { flex: 1; }
+}
+.link-button {
+  padding: 0; border: 0; background: none; color: inherit; font: inherit;
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.link-button:hover { color: var(--copper-text); }

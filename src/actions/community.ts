@@ -10,6 +10,7 @@ import { prisma } from "@/src/lib/db";
 import { slugify } from "@/src/lib/format";
 import { organizationTypes } from "@/src/lib/organization";
 import { optionalHttpsUrl } from "@/src/lib/validation";
+import { communityTarget, track } from "@/src/lib/meta/capi";
 import { rateLimit } from "@/src/lib/rate-limit";
 import { getMembership, requireCommunity } from "@/src/lib/auth/guards";
 import { requireUser } from "@/src/lib/auth/session";
@@ -85,6 +86,12 @@ export async function joinCommunity(_: ActionResult, formData: FormData): Promis
       create: { communityId: community.id, userId: user.id, status },
       update: { status, role: "MEMBER", joinedAt: new Date() },
     });
+    await track([await communityTarget(community.id)], {
+      name: "Lead",
+      path: `/community/${slug}/about`,
+      user,
+      data: { content_name: community.name, content_category: "community" },
+    });
     revalidatePath(`/community/${slug}`, "layout");
     if (status === "ACTIVE") redirect(`/community/${slug}`);
     await notifyOwner(community.id, `${user.name} pidió unirse`, `/community/${slug}/admin/members?status=PENDING`);
@@ -122,6 +129,12 @@ export async function requestPlan(_: ActionResult, formData: FormData): Promise<
           currency: plan.currency,
         },
       });
+    });
+    await track([await communityTarget(community.id)], {
+      name: "InitiateCheckout",
+      path: `/community/${slug}/about`,
+      user,
+      data: { value: Number(plan.amount), currency: plan.currency, content_name: plan.name, content_ids: [plan.id] },
     });
     await notifyOwner(community.id, `${user.name} solicitó el plan ${plan.name}`, `/community/${slug}/admin/plans`);
     revalidatePath(`/community/${slug}`, "layout");

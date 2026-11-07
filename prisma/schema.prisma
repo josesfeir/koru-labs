@@ -257,6 +257,7 @@ model Community {
   notifications    Notification[]
   whiteLabel       WhiteLabelConfig?
   apiKeys          ApiKey[]
+  metaPixel        MetaPixelConfig?
 
   @@index([visibility, deletedAt])
 }
@@ -826,4 +827,19 @@ model ApiKey {
   createdAt   DateTime    @default(now())
 
   @@index([communityId, revokedAt])
+}
+
+// El token de la API de Conversiones se guarda cifrado (AES-256-GCM) y nunca vuelve al navegador.
+model MetaPixelConfig {
+  id             String    @id @default(cuid())
+  communityId    String    @unique
+  pixelId        String
+  accessTokenEnc String?
+  testEventCode  String?
+  enabled        Boolean   @default(true)
+  lastEventAt    DateTime?
+  lastError      String?
+  community      Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 }

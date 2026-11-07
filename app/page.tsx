@@ -3,6 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { spiralPath } from "@/src/components/brand";
+import { CookiePreferencesButton } from "@/src/components/meta-pixel";
+import { PlatformPixel } from "@/src/components/pixels";
 import { SiteHeader } from "@/src/components/site-header";
 import { getCurrentUser } from "@/src/lib/auth/session";
 import { getHostBrand } from "@/src/lib/brand";
@@ -103,8 +105,10 @@ export default async function HomePage() {
         <span className="row">
           <Link href="/discover">Descubrir comunidades</Link>
           <Link href="/docs">Documentación</Link>
+          {process.env.META_PIXEL_ID && <CookiePreferencesButton />}
         </span>
       </footer>
+      <PlatformPixel path="/" />
     </>
   );
 }

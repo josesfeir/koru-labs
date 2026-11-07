@@ -26,6 +26,7 @@ Hecha con Next.js 16, React 19, Prisma 7 y PostgreSQL. Lista para desplegar en V
 - Planes con activación manual de suscripciones
 - Moderación de reportes y registro de actividad
 - Marca, acceso, categorías, transferencia y eliminación de la comunidad
+- Pixel de Meta con API de Conversiones, solo en la página pública y con consentimiento
 
 **Para instituciones**
 
@@ -91,6 +92,9 @@ npm run test
 | `DATABASE_URL` | Sí | Conexión con pooler, usada por la app |
 | `DIRECT_URL` | Sí, si usas pooler | Conexión directa, usada por las migraciones |
 | `APP_URL` | Recomendada | URL pública, usada en invitaciones y certificados |
+| `ENCRYPTION_KEY` | Recomendada | Cifra el token del Pixel de cada comunidad. Sin ella, solo se guarda el ID |
+| `META_PIXEL_ID` | Opcional | Pixel propio de Koru Hub en las páginas de la plataforma |
+| `META_CAPI_TOKEN` | Opcional | Token de la API de Conversiones para ese Pixel |
 | `RESEND_API_KEY` | Opcional | Envía correos de invitación y recuperación |
 | `EMAIL_FROM` | Opcional | Remitente de los correos |
 
@@ -124,6 +128,16 @@ Los enlaces de invitación usan siempre `APP_URL`.
 - Especificación OpenAPI: `/api/v1/openapi.json`
 
 `src/lib/api/spec.ts` es la fuente única: de ahí salen la referencia y el OpenAPI. Para agregar un endpoint, añádelo ahí y crea su ruta en `app/api/v1`. Un test falla si falta la ruta.
+
+## Pixel de Meta
+
+Cada dueño conecta su Pixel en **Administrar → Pixel de Meta**. Se mide `PageView` y `ViewContent` en la página pública, y `CompleteRegistration`, `Lead` e `InitiateCheckout` desde el servidor. `Purchase` queda listo para el webhook de pagos (ver `src/lib/payments/gateway.ts`).
+
+- Nada se carga ni se envía hasta que la persona acepta el aviso de medición.
+- El Pixel nunca se carga en el área de miembros ni en el panel, y no sigue la navegación interna.
+- El navegador y el servidor comparten el `event_id`, así Meta no cuenta dos veces.
+- El correo y el id de usuario viajan con SHA-256. El token se guarda cifrado con `ENCRYPTION_KEY`.
+- El Pixel de la plataforma no se carga en dominios de marca blanca.
 
 ## Arquitectura
 

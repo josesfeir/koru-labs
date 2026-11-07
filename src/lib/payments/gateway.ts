@@ -11,6 +11,11 @@
  *     registrar en `WebhookEvent` (único por proveedor + id) y solo entonces
  *     activar la `Subscription` y escribir `Payment` y `LedgerEntry`.
  *     El acceso nunca se activa desde el redirect del navegador.
+ *  4. Pixel de Meta: al iniciar el pago, guardar si la persona dio consentimiento
+ *     (`hasConsent()`) junto con `_fbp` y `_fbc`, porque el webhook no trae cookies.
+ *     Con ese dato, enviar `Purchase` desde el webhook con `communityTarget()`,
+ *     `buildServerEvent()` y `sendToMeta()` de `src/lib/meta`, usando el id del
+ *     pago como `eventId` para que un reintento del webhook no duplique la compra.
  */
 export type CheckoutRequest = {
   communityId: string;

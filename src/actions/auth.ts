@@ -8,6 +8,8 @@ import { z } from "zod";
 import { fields, run, UserError, type ActionResult } from "@/src/lib/action";
 import { prisma } from "@/src/lib/db";
 import { appUrl, sendEmail } from "@/src/lib/email";
+import { communityTarget, platformTarget, track } from "@/src/lib/meta/capi";
+import { communitySlugFromPath } from "@/src/lib/meta/events";
 import { rateLimit } from "@/src/lib/rate-limit";
 import { optionalHttpsUrl } from "@/src/lib/validation";
 import { DUMMY_HASH, hashPassword, verifyPassword } from "@/src/lib/auth/password";
@@ -41,8 +43,22 @@ export async function register(_: ActionResult, formData: FormData): Promise<Act
       data: { name: data.name, email: data.email, passwordHash: await hashPassword(data.password) },
     });
     await createSession(user.id);
-    redirect(safeNext(formData.get("next")));
+    const next = safeNext(formData.get("next"));
+    await trackRegistration(user, next);
+    redirect(next);
   });
+}
+
+/** El registro cuenta para Koru Hub y, si vino desde una comunidad, también para su Pixel. */
+async function trackRegistration(user: { id: string; email: string }, next: string) {
+  const slug = communitySlugFromPath(next);
+  const community = slug
+    ? await prisma.community.findFirst({ where: { slug, deletedAt: null, suspendedAt: null }, select: { id: true } })
+    : null;
+  await track([platformTarget()], { name: "CompleteRegistration", path: "/register", user });
+  if (community) {
+    await track([await communityTarget(community.id)], { name: "CompleteRegistration", path: next, user });
+  }
 }
 
 export async function login(_: ActionResult, formData: FormData): Promise<ActionResult> {
