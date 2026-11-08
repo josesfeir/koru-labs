@@ -8,7 +8,8 @@ import { fields, run, UserError, type ActionResult } from "@/src/lib/action";
 import { provisionCommunity } from "@/src/lib/community";
 import { prisma } from "@/src/lib/db";
 import { slugify } from "@/src/lib/format";
-import { organizationTypes } from "@/src/lib/organization";
+import { countryByCode, countryCodes } from "@/src/lib/countries";
+import { institutionTypes, paymentsEnabled } from "@/src/lib/organization";
 import { optionalHttpsUrl } from "@/src/lib/validation";
 import { communityTarget, track } from "@/src/lib/meta/capi";
 import { rateLimit } from "@/src/lib/rate-limit";
@@ -19,22 +20,39 @@ import { hashToken } from "@/src/lib/auth/tokens";
 export async function createCommunity(_: ActionResult, formData: FormData): Promise<ActionResult> {
   return run(async () => {
     const user = await requireUser();
+    const base = z.object({
+      name: z.string().trim().min(3, "El nombre necesita al menos 3 caracteres.").max(60),
+      tagline: z.string().trim().max(120, "La frase admite hasta 120 caracteres."),
+      visibility: z.enum(["PUBLIC", "PRIVATE"]),
+      joinPolicy: z.enum(["OPEN", "APPROVAL", "PAID"]),
+      countryCode: z.enum(countryCodes, { error: "Elige un país de la lista." }),
+    });
     const data = z
-      .object({
-        name: z.string().trim().min(3, "El nombre necesita al menos 3 caracteres.").max(60),
-        tagline: z.string().trim().max(120, "La frase admite hasta 120 caracteres."),
-        visibility: z.enum(["PUBLIC", "PRIVATE"]),
-        joinPolicy: z.enum(["OPEN", "APPROVAL", "PAID"]),
-        organizationType: z.enum(organizationTypes),
-        legalName: z.string().trim().max(120, "El nombre legal admite hasta 120 caracteres."),
-        website: optionalHttpsUrl,
-      })
+      .discriminatedUnion("kind", [
+        base.extend({
+          kind: z.literal("creator"),
+          organizationType: z.literal("CREATOR").default("CREATOR"),
+          legalName: z.literal("").default(""),
+          website: z.literal("").default("").transform(() => null),
+        }),
+        base.extend({
+          kind: z.literal("institution"),
+          organizationType: z.enum(institutionTypes, { error: "Elige el tipo de institución." }),
+          legalName: z.string().trim().min(2, "Escribe el nombre legal de la institución.").max(120),
+          website: optionalHttpsUrl,
+        }),
+      ])
       .parse(fields(formData));
+    if (data.joinPolicy === "PAID" && !paymentsEnabled(data.organizationType)) {
+      throw new UserError("Las instituciones no cobran acceso. Elige abierta o con aprobación.");
+    }
+    const country = countryByCode(data.countryCode)!;
     await rateLimit(`create-community:${user.id}`, 5, 3600);
 
-    const base = slugify(data.name) || "comunidad";
-    let slug = base;
-    for (let i = 2; await prisma.community.findUnique({ where: { slug } }); i += 1) slug = `${base}-${i}`;
+    const slugBase = slugify(data.name) || "comunidad";
+
+    let slug = slugBase;
+    for (let i = 2; await prisma.community.findUnique({ where: { slug } }); i += 1) slug = `${slugBase}-${i}`;
 
     await prisma.$transaction(async (tx) => {
       const community = await tx.community.create({
@@ -47,12 +65,23 @@ export async function createCommunity(_: ActionResult, formData: FormData): Prom
           organizationType: data.organizationType,
           legalName: data.legalName || null,
           website: data.website,
+          countryCode: country.code,
+          currency: country.currency,
+          timezone: country.timezone,
+          locale: country.locale,
         },
       });
       await tx.communityMember.create({
         data: { communityId: community.id, userId: user.id, role: "OWNER" },
       });
-      await provisionCommunity(tx, community.id);
+      await provisionCommunity(tx, community.id, country.code);
+      // Quien se registró como estudiante y crea una comunidad pasa a ser creador o institución.
+      if (user.accountType === "STUDENT") {
+        await tx.user.update({
+          where: { id: user.id },
+          data: { accountType: data.kind === "institution" ? "INSTITUTION" : "CREATOR" },
+        });
+      }
     });
     redirect(`/community/${slug}/admin`);
   });
@@ -105,6 +134,7 @@ export async function requestPlan(_: ActionResult, formData: FormData): Promise<
     const { slug, planId } = z.object({ slug: z.string(), planId: z.string() }).parse(fields(formData));
     const community = await requireCommunity(slug);
     const user = await requireUser(`/community/${slug}/about`);
+    if (!paymentsEnabled(community.organizationType)) throw new UserError("Esta institución no vende planes.");
     const plan = await prisma.plan.findFirst({ where: { id: planId, communityId: community.id, active: true } });
     if (!plan) throw new UserError("Ese plan ya no está disponible.");
     const existing = await getMembership(community.id);

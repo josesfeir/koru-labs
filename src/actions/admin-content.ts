@@ -7,6 +7,7 @@ import { z } from "zod";
 import { fields, run, UserError, type ActionResult } from "@/src/lib/action";
 import { requirePermission } from "@/src/lib/auth/guards";
 import { prisma } from "@/src/lib/db";
+import { paymentsEnabled } from "@/src/lib/organization";
 import { slugify } from "@/src/lib/format";
 import { checkbox, optionalHttpsUrl, positiveInt } from "@/src/lib/validation";
 
@@ -81,6 +82,9 @@ export async function updateCourse(_: ActionResult, formData: FormData): Promise
     await ownedCourse(community.id, data.courseId);
     if (data.status === "PUBLISHED" && !["OWNER", "ADMIN", "COMMUNITY_MANAGER", "INSTRUCTOR"].includes(member.role)) {
       throw new UserError("No tienes permiso para publicar cursos.");
+    }
+    if (data.access === "PLAN" && !paymentsEnabled(community.organizationType)) {
+      throw new UserError("Las instituciones no venden cursos por plan.");
     }
     if (data.access === "PLAN") {
       const plan = await prisma.plan.findFirst({ where: { id: data.planId, communityId: community.id } });

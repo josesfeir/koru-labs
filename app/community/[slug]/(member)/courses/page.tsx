@@ -38,6 +38,7 @@ export default async function CoursesPage({ params }: { params: Promise<{ slug: 
   return (
     <main className="page community-page">
       <PageHeading title="Cursos" description="Aprende a tu ritmo y retoma donde lo dejaste.">
+        <Link className="button button--quiet" href={`/community/${slug}/grades`}>Mis notas</Link>
         {can(member.role, "content.manage_courses") && (
           <Link className="button button--quiet" href={`/community/${slug}/admin/content`}>Gestionar cursos</Link>
         )}

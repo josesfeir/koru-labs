@@ -5,7 +5,7 @@ import { inviteMember, revokeInvitation } from "@/src/actions/admin-members";
 import { ActionForm } from "@/src/components/action-form";
 import { Avatar, EmptyState, Field, PageHeading, SubmitButton } from "@/src/components/ui";
 import { requirePagePermission } from "@/src/lib/auth/guards";
-import { assignableRoles, roleLabels } from "@/src/lib/auth/permissions";
+import { assignableRoles, roleDescriptions, roleLabels } from "@/src/lib/auth/permissions";
 import { prisma } from "@/src/lib/db";
 import { formatDate } from "@/src/lib/format";
 
@@ -43,6 +43,17 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
             </Field>
             <div><SubmitButton>Crear invitación</SubmitButton></div>
           </ActionForm>
+          <details className="role-guide">
+            <summary>Qué puede hacer cada rol</summary>
+            <dl>
+              {(["MEMBER", ...roles.filter((role) => role !== "MEMBER")] as const).map((role) => (
+                <div key={role}>
+                  <dt>{roleLabels[role]}</dt>
+                  <dd>{roleDescriptions[role]}</dd>
+                </div>
+              ))}
+            </dl>
+          </details>
         </section>
 
         <section className="panel">

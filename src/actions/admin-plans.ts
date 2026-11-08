@@ -7,6 +7,16 @@ import { fields, run, UserError, type ActionResult } from "@/src/lib/action";
 import { requirePermission } from "@/src/lib/auth/guards";
 import { audit } from "@/src/lib/community";
 import { prisma } from "@/src/lib/db";
+import { paymentsEnabled } from "@/src/lib/organization";
+
+/** Las instituciones no venden acceso: ninguna acción de planes corre para ellas. */
+async function billingContext(slug: string) {
+  const context = await requirePermission(slug, "billing.manage");
+  if (!paymentsEnabled(context.community.organizationType)) {
+    throw new UserError("Las instituciones no tienen planes de pago.");
+  }
+  return context;
+}
 
 const refresh = (slug: string) => revalidatePath(`/community/${slug}`, "layout");
 
@@ -30,7 +40,7 @@ export async function createPlan(_: ActionResult, formData: FormData): Promise<A
         interval: z.enum(["MONTHLY", "QUARTERLY", "YEARLY", "ONE_TIME"]),
       })
       .parse(fields(formData));
-    const { community, user } = await requirePermission(data.slug, "billing.manage");
+    const { community, user } = await billingContext(data.slug);
     await prisma.$transaction(async (tx) => {
       const plan = await tx.plan.create({
         data: {
@@ -58,7 +68,7 @@ export async function createPlan(_: ActionResult, formData: FormData): Promise<A
 export async function togglePlan(_: ActionResult, formData: FormData): Promise<ActionResult> {
   return run(async () => {
     const data = z.object({ slug: z.string(), planId: z.string() }).parse(fields(formData));
-    const { community } = await requirePermission(data.slug, "billing.manage");
+    const { community } = await billingContext(data.slug);
     const plan = await prisma.plan.findFirst({ where: { id: data.planId, communityId: community.id } });
     if (!plan) throw new UserError("Ese plan ya no existe.");
     await prisma.plan.update({ where: { id: plan.id }, data: { active: !plan.active } });
@@ -72,7 +82,7 @@ export async function reviewSubscription(_: ActionResult, formData: FormData): P
     const data = z
       .object({ slug: z.string(), subscriptionId: z.string(), decision: z.enum(["activate", "cancel"]) })
       .parse(fields(formData));
-    const { community, user } = await requirePermission(data.slug, "billing.manage");
+    const { community, user } = await billingContext(data.slug);
     const subscription = await prisma.subscription.findFirst({
       where: { id: data.subscriptionId, communityId: community.id },
       include: { plan: true, member: true },

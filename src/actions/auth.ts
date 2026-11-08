@@ -32,7 +32,12 @@ function safeNext(value: FormDataEntryValue | null) {
 export async function register(_: ActionResult, formData: FormData): Promise<ActionResult> {
   return run(async () => {
     const data = z
-      .object({ name: z.string().trim().min(2, "Escribe tu nombre.").max(80), email, password })
+      .object({
+        name: z.string().trim().min(2, "Escribe tu nombre.").max(80),
+        email,
+        password,
+        accountType: z.enum(["STUDENT", "CREATOR", "INSTITUTION"]).default("STUDENT"),
+      })
       .parse(fields(formData));
     await rateLimit(`register:${await clientIp()}`, 10, 3600);
 
@@ -40,10 +45,21 @@ export async function register(_: ActionResult, formData: FormData): Promise<Act
     if (existing) throw new UserError("Ya existe una cuenta con ese correo. Prueba iniciar sesión.");
 
     const user = await prisma.user.create({
-      data: { name: data.name, email: data.email, passwordHash: await hashPassword(data.password) },
+      data: {
+        name: data.name,
+        email: data.email,
+        accountType: data.accountType,
+        passwordHash: await hashPassword(data.password),
+      },
     });
     await createSession(user.id);
-    const next = safeNext(formData.get("next"));
+    // Quien viene a crear su comunidad sigue directo al formulario que le corresponde.
+    const next =
+      data.accountType === "CREATOR"
+        ? "/new?type=creator"
+        : data.accountType === "INSTITUTION"
+          ? "/new?type=institution"
+          : safeNext(formData.get("next"));
     await trackRegistration(user, next);
     redirect(next);
   });

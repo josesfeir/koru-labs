@@ -18,6 +18,7 @@ type Props = {
   fields?: Record<string, string>;
   children: ReactNode;
   className?: string;
+  id?: string;
   /** Pregunta nativa antes de una acción destructiva. */
   confirm?: string;
   resetOnSuccess?: boolean;
@@ -52,7 +53,7 @@ function CopyLink({ link }: { link: string }) {
  * `onSubmit` toma el control tras hidratar para que un error del servidor no borre lo
  * escrito, porque React limpia los formularios que completan una `action`.
  */
-export function ActionForm({ action, fields, children, className, confirm, resetOnSuccess, quiet }: Props) {
+export function ActionForm({ action, fields, children, className, id, confirm, resetOnSuccess, quiet }: Props) {
   const [state, formAction, pending] = useActionState(action, null);
   const [, startTransition] = useTransition();
   const formRef = useRef<HTMLFormElement>(null);
@@ -63,13 +64,14 @@ export function ActionForm({ action, fields, children, className, confirm, reset
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (confirm && !window.confirm(confirm)) return;
+    // Un envío automático (por ejemplo, al agotarse el tiempo) no puede quedar esperando un diálogo.
+    if (confirm && event.currentTarget.dataset.skipConfirm !== "1" && !window.confirm(confirm)) return;
     const data = new FormData(event.currentTarget);
     startTransition(() => formAction(data));
   }
 
   return (
-    <form ref={formRef} action={formAction} onSubmit={onSubmit} className={className} aria-busy={pending}>
+    <form ref={formRef} id={id} action={formAction} onSubmit={onSubmit} className={className} aria-busy={pending}>
       {Object.entries(fields ?? {}).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}

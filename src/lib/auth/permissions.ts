@@ -5,6 +5,7 @@ export const communityRoles = [
   "AGENT",
   "MODERATOR",
   "INSTRUCTOR",
+  "TEACHING_ASSISTANT",
   "MEMBER",
 ] as const;
 
@@ -34,6 +35,8 @@ export const permissions = [
   "whitelabel.manage",
   "api.manage",
   "marketing.manage",
+  "grades.manage",
+  "grades.grade",
 ] as const;
 
 export type Permission = (typeof permissions)[number];
@@ -58,6 +61,8 @@ const rolePermissions: Record<CommunityRole, readonly Permission[]> = {
     "analytics.read",
     "audit.read",
     "marketing.manage",
+    "grades.manage",
+    "grades.grade",
   ],
   COMMUNITY_MANAGER: [
     "community.read",
@@ -88,7 +93,11 @@ const rolePermissions: Record<CommunityRole, readonly Permission[]> = {
     "content.manage_courses",
     "events.manage",
     "analytics.read",
+    "grades.manage",
+    "grades.grade",
   ],
+  // Corrige y revisa notas, pero no crea evaluaciones ni toca la escala.
+  TEACHING_ASSISTANT: ["community.read", "members.read", "content.read", "grades.grade"],
   MEMBER: ["community.read", "content.read"],
 };
 
@@ -100,6 +109,7 @@ const roleRank: Record<CommunityRole, number> = {
   AGENT: 40,
   MODERATOR: 40,
   INSTRUCTOR: 40,
+  TEACHING_ASSISTANT: 30,
   MEMBER: 0,
 };
 
@@ -141,12 +151,28 @@ export function assignableRoles(actor: CommunityRole) {
   return communityRoles.filter((role) => canAssignRole(actor, role));
 }
 
+/**
+ * Tres perfiles de cara al usuario: Platform owner (rol de plataforma), Community owner
+ * (OWNER) y Estudiante (MEMBER). El resto son los agentes que el dueño suma a su equipo.
+ */
 export const roleLabels: Record<CommunityRole, string> = {
-  OWNER: "Dueño",
+  OWNER: "Community owner",
   ADMIN: "Administrador",
   COMMUNITY_MANAGER: "Community manager",
-  AGENT: "Agente",
+  AGENT: "Soporte",
   MODERATOR: "Moderador",
-  INSTRUCTOR: "Instructor",
-  MEMBER: "Miembro",
+  INSTRUCTOR: "Docente",
+  TEACHING_ASSISTANT: "Ayudante",
+  MEMBER: "Estudiante",
+};
+
+export const roleDescriptions: Record<CommunityRole, string> = {
+  OWNER: "Control total, incluidos pagos y transferencia.",
+  ADMIN: "Gestiona todo salvo pagos, borrado y transferencia.",
+  COMMUNITY_MANAGER: "Contenido, eventos, moderación y miembros.",
+  AGENT: "Atiende soporte y consultas de estudiantes.",
+  MODERATOR: "Modera el muro y puede suspender cuentas.",
+  INSTRUCTOR: "Crea cursos y evaluaciones, y califica.",
+  TEACHING_ASSISTANT: "Corrige entregas y revisa el libro de notas.",
+  MEMBER: "Aprende, participa y rinde evaluaciones.",
 };

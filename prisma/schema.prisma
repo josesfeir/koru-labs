@@ -17,6 +17,14 @@ enum PlatformRole {
   PLATFORM_OWNER
 }
 
+// Cómo se presenta la persona al registrarse. Solo orienta el recorrido inicial:
+// los permisos reales siempre salen del rol en cada comunidad.
+enum AccountType {
+  STUDENT
+  CREATOR
+  INSTITUTION
+}
+
 enum OrganizationType {
   CREATOR
   TRAINING_INSTITUTE
@@ -44,6 +52,7 @@ enum CommunityRole {
   AGENT
   MODERATOR
   INSTRUCTOR
+  TEACHING_ASSISTANT
   MEMBER
 }
 
@@ -151,6 +160,7 @@ enum NotificationType {
   EVENT
   MEMBERSHIP
   MODERATION
+  GRADE
 }
 
 enum ReportStatus {
@@ -167,6 +177,7 @@ model User {
   bio               String?
   passwordHash      String
   platformRole      PlatformRole       @default(USER)
+  accountType       AccountType        @default(STUDENT)
   emailVerifiedAt   DateTime?
   suspendedAt       DateTime?
   createdAt         DateTime           @default(now())
@@ -258,6 +269,8 @@ model Community {
   whiteLabel       WhiteLabelConfig?
   apiKeys          ApiKey[]
   metaPixel        MetaPixelConfig?
+  gradingScales    GradingScale[]
+  assessments      Assessment[]
 
   @@index([visibility, deletedAt])
 }
@@ -265,33 +278,35 @@ model Community {
 // El dueño es la fila con role = OWNER. Un índice parcial único en la migración
 // garantiza que exista uno solo por comunidad.
 model CommunityMember {
-  id             String           @id @default(cuid())
-  communityId    String
-  userId         String
-  role           CommunityRole    @default(MEMBER)
-  status         MembershipStatus @default(ACTIVE)
-  xp             Int              @default(0)
-  level          Int              @default(1)
-  streakDays     Int              @default(0)
-  longestStreak  Int              @default(0)
-  lastActiveDay  String?
-  joinedAt       DateTime         @default(now())
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
-  community      Community        @relation(fields: [communityId], references: [id], onDelete: Cascade)
-  user           User             @relation(fields: [userId], references: [id], onDelete: Restrict)
-  posts          Post[]
-  comments       Comment[]
-  postLikes      PostLike[]
-  commentLikes   CommentLike[]
-  enrollments    Enrollment[]
-  lessonProgress LessonProgress[]
-  quizAttempts   QuizAttempt[]
-  rsvps          EventRsvp[]
-  subscriptions  Subscription[]
-  xpEvents       XpEvent[]
-  badges         MemberBadge[]
-  reports        Report[]
+  id                String                 @id @default(cuid())
+  communityId       String
+  userId            String
+  role              CommunityRole          @default(MEMBER)
+  status            MembershipStatus       @default(ACTIVE)
+  xp                Int                    @default(0)
+  level             Int                    @default(1)
+  streakDays        Int                    @default(0)
+  longestStreak     Int                    @default(0)
+  lastActiveDay     String?
+  joinedAt          DateTime               @default(now())
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+  community         Community              @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  user              User                   @relation(fields: [userId], references: [id], onDelete: Restrict)
+  posts             Post[]
+  comments          Comment[]
+  postLikes         PostLike[]
+  commentLikes      CommentLike[]
+  enrollments       Enrollment[]
+  lessonProgress    LessonProgress[]
+  quizAttempts      QuizAttempt[]
+  submissions       AssessmentSubmission[]
+  gradedSubmissions AssessmentSubmission[] @relation("GradedBy")
+  rsvps             EventRsvp[]
+  subscriptions     Subscription[]
+  xpEvents          XpEvent[]
+  badges            MemberBadge[]
+  reports           Report[]
 
   @@unique([communityId, userId])
   @@unique([id, communityId])
@@ -542,24 +557,27 @@ model Report {
 }
 
 model Course {
-  id            String         @id @default(cuid())
-  communityId   String
-  title         String
-  slug          String
-  summary       String?
-  coverUrl      String?
-  status        CourseStatus   @default(DRAFT)
-  access        CourseAccess   @default(OPEN)
-  requiredLevel Int?
-  planId        String?
-  position      Int            @default(0)
-  community     Community      @relation(fields: [communityId], references: [id], onDelete: Cascade)
-  plan          Plan?          @relation(fields: [planId], references: [id], onDelete: SetNull)
-  modules       CourseModule[]
-  lessons       Lesson[]
-  enrollments   Enrollment[]
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  id             String         @id @default(cuid())
+  communityId    String
+  title          String
+  slug           String
+  summary        String?
+  coverUrl       String?
+  status         CourseStatus   @default(DRAFT)
+  access         CourseAccess   @default(OPEN)
+  requiredLevel  Int?
+  planId         String?
+  position       Int            @default(0)
+  community      Community      @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  plan           Plan?          @relation(fields: [planId], references: [id], onDelete: SetNull)
+  gradingScaleId String?
+  gradingScale   GradingScale?  @relation(fields: [gradingScaleId], references: [id], onDelete: SetNull)
+  assessments    Assessment[]
+  modules        CourseModule[]
+  lessons        Lesson[]
+  enrollments    Enrollment[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
 
   @@unique([communityId, slug])
   @@unique([id, communityId])
@@ -842,4 +860,140 @@ model MetaPixelConfig {
   community      Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
+}
+
+// ---------- Evaluaciones ----------
+
+enum GradingScaleKind {
+  NUMERIC
+  LETTER
+}
+
+enum AssessmentKind {
+  QUIZ
+  ASSIGNMENT
+}
+
+enum AssessmentStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+}
+
+enum QuestionType {
+  SINGLE_CHOICE
+  MULTIPLE_CHOICE
+  TRUE_FALSE
+  SHORT_ANSWER
+  ESSAY
+}
+
+enum SubmissionStatus {
+  IN_PROGRESS
+  SUBMITTED
+  GRADED
+}
+
+// NUMERIC convierte el porcentaje logrado en nota con dos tramos lineales que se
+// unen en (passPercent, passGrade): así funciona la "exigencia" chilena y, con
+// passPercent proporcional, cualquier escala lineal (0–10, 0–20, 0–100).
+// LETTER usa `bands`: [{ label, minPercent, passing }].
+model GradingScale {
+  id          String           @id @default(cuid())
+  communityId String
+  name        String
+  kind        GradingScaleKind @default(NUMERIC)
+  minGrade    Float            @default(1)
+  maxGrade    Float            @default(7)
+  passGrade   Float            @default(4)
+  passPercent Float            @default(60)
+  decimals    Int              @default(1)
+  bands       Json             @default("[]")
+  isDefault   Boolean          @default(false)
+  community   Community        @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  courses     Course[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([communityId])
+}
+
+model Assessment {
+  id               String                 @id @default(cuid())
+  communityId      String
+  courseId         String
+  title            String
+  instructions     String                 @default("")
+  kind             AssessmentKind         @default(QUIZ)
+  status           AssessmentStatus       @default(DRAFT)
+  weight           Float                  @default(0)
+  // Puntaje total de una tarea. En un cuestionario es la suma de sus preguntas.
+  maxPoints        Float                  @default(100)
+  opensAt          DateTime?
+  dueAt            DateTime?
+  timeLimitMinutes Int?
+  maxAttempts      Int                    @default(1)
+  shuffleQuestions Boolean                @default(false)
+  showAnswers      Boolean                @default(false)
+  position         Int                    @default(0)
+  community        Community              @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  course           Course                 @relation(fields: [courseId, communityId], references: [id, communityId], onDelete: Cascade)
+  questions        AssessmentQuestion[]
+  submissions      AssessmentSubmission[]
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+
+  @@index([courseId, position])
+  @@index([communityId])
+}
+
+// `options`: arreglo de strings. `correct`: índices correctos o, en SHORT_ANSWER,
+// las respuestas aceptadas. `correct` nunca se envía al cliente antes de entregar.
+model AssessmentQuestion {
+  id           String       @id @default(cuid())
+  assessmentId String
+  type         QuestionType
+  prompt       String
+  options      Json         @default("[]")
+  correct      Json         @default("[]")
+  points       Float        @default(1)
+  explanation  String?
+  position     Int
+  assessment   Assessment   @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+
+  @@index([assessmentId, position])
+}
+
+// `answers`: { [questionId]: number | number[] | string }. `scores`: { [questionId]: puntos }.
+model AssessmentSubmission {
+  id           String           @id @default(cuid())
+  assessmentId String
+  memberId     String
+  attempt      Int
+  status       SubmissionStatus @default(IN_PROGRESS)
+  answers      Json             @default("{}")
+  scores       Json             @default("{}")
+  text         String?
+  linkUrl      String?
+  points       Float?
+  maxPoints    Float?
+  percent      Float?
+  grade        Float?
+  gradeLabel   String?
+  passed       Boolean?
+  late         Boolean          @default(false)
+  feedback     String?
+  startedAt    DateTime         @default(now())
+  submittedAt  DateTime?
+  gradedAt     DateTime?
+  gradedById   String?
+  assessment   Assessment       @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  member       CommunityMember  @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  gradedBy     CommunityMember? @relation("GradedBy", fields: [gradedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  @@unique([assessmentId, memberId, attempt])
+  @@index([assessmentId, status])
+  @@index([memberId])
 }

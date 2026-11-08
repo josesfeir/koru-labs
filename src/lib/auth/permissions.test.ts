@@ -66,3 +66,24 @@ describe("role hierarchy", () => {
     expect(outranks("MODERATOR", "MEMBER")).toBe(true);
   });
 });
+
+describe("academic roles", () => {
+  it("lets teachers build assessments and assistants only grade", () => {
+    expect(can("INSTRUCTOR", "grades.manage")).toBe(true);
+    expect(can("TEACHING_ASSISTANT", "grades.grade")).toBe(true);
+    expect(can("TEACHING_ASSISTANT", "grades.manage")).toBe(false);
+    expect(can("TEACHING_ASSISTANT", "content.manage_courses")).toBe(false);
+  });
+
+  it("keeps grading away from students and non-academic staff", () => {
+    expect(can("MEMBER", "grades.grade")).toBe(false);
+    expect(can("MODERATOR", "grades.grade")).toBe(false);
+    expect(can("AGENT", "grades.grade")).toBe(false);
+  });
+
+  it("lets instructors manage assistants but not the reverse", () => {
+    expect(canAssignRole("ADMIN", "TEACHING_ASSISTANT")).toBe(true);
+    expect(outranks("INSTRUCTOR", "TEACHING_ASSISTANT")).toBe(true);
+    expect(outranks("TEACHING_ASSISTANT", "MEMBER")).toBe(true);
+  });
+});

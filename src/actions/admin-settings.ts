@@ -9,7 +9,7 @@ import { audit } from "@/src/lib/community";
 import { prisma } from "@/src/lib/db";
 import { slugify } from "@/src/lib/format";
 import { levelThresholdsAreValid } from "@/src/lib/gamification/levels";
-import { organizationTypes } from "@/src/lib/organization";
+import { organizationTypes, paymentsEnabled } from "@/src/lib/organization";
 import { checkbox, hexColor, optionalHttpsUrl, positiveInt } from "@/src/lib/validation";
 
 const refresh = (slug: string) => revalidatePath(`/community/${slug}`, "layout");
@@ -43,6 +43,15 @@ export async function updateCommunity(_: ActionResult, formData: FormData): Prom
       })
       .parse(fields(formData));
     const { community, user } = await requirePermission(data.slug, "community.update");
+    if (data.joinPolicy === "PAID" && !paymentsEnabled(data.organizationType)) {
+      throw new UserError("Las instituciones no cobran acceso. Elige abierta o con aprobación.");
+    }
+    if (!paymentsEnabled(data.organizationType) && paymentsEnabled(community.organizationType)) {
+      const active = await prisma.subscription.count({ where: { communityId: community.id, status: { in: ["ACTIVE", "PENDING"] } } });
+      if (active > 0) {
+        throw new UserError("Hay suscripciones activas. Cancélalas antes de convertir la comunidad en institución.");
+      }
+    }
     await prisma.$transaction(async (tx) => {
       await tx.community.update({
         where: { id: community.id },

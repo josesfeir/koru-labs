@@ -1,5 +1,6 @@
 import { Clock } from "lucide-react";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
 import { createPlan, reviewSubscription, togglePlan } from "@/src/actions/admin-plans";
 import { ActionForm } from "@/src/components/action-form";
@@ -8,6 +9,7 @@ import { requirePagePermission } from "@/src/lib/auth/guards";
 import { can } from "@/src/lib/auth/permissions";
 import { prisma } from "@/src/lib/db";
 import { formatDate, formatMoney, intervalLabels } from "@/src/lib/format";
+import { paymentsEnabled } from "@/src/lib/organization";
 
 export const metadata: Metadata = { title: "Planes y pagos" };
 
@@ -23,6 +25,7 @@ const statusLabels: Record<string, string> = {
 export default async function PlansPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const { community, member } = await requirePagePermission(slug, "billing.read");
+  if (!paymentsEnabled(community.organizationType)) redirect(`/community/${slug}/admin`);
   const canManage = can(member.role, "billing.manage");
   const [plans, subscriptions] = await Promise.all([
     prisma.plan.findMany({

@@ -3,18 +3,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { StudentAssessmentList } from "@/src/components/grading/student-assessments";
 import { LessonNav } from "@/src/components/lesson-nav";
 import { EmptyState } from "@/src/components/ui";
 import { progressPercent } from "@/src/lib/access";
 import { requireMember } from "@/src/lib/auth/guards";
 import { getCourseForViewer } from "@/src/lib/courses";
 import { prisma } from "@/src/lib/db";
+import { studentGrades } from "@/src/lib/grading/data";
 
 export const metadata: Metadata = { title: "Curso" };
 
 export default async function CoursePage({ params }: { params: Promise<{ slug: string; courseSlug: string }> }) {
   const { slug, courseSlug } = await params;
-  const { member } = await requireMember(slug);
+  const { community, member } = await requireMember(slug);
   const data = await getCourseForViewer(member, courseSlug);
   if (!data) notFound();
   const { course, access, completed, lessons } = data;
@@ -24,6 +26,7 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
     where: { courseId_memberId: { courseId: course.id, memberId: member.id } },
   });
   const base = `/community/${slug}/courses/${course.slug}`;
+  const [grades] = access.allowed ? await studentGrades(community, member.id, course.id) : [];
 
   return (
     <main className="page community-page stack">
@@ -64,6 +67,20 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
           </>
         )}
       </section>
+      {grades && (
+        <section className="panel">
+          <div className="panel__head">
+            <h2>Evaluaciones</h2>
+            {grades.final && (
+              <span className="row small muted" style={{ gap: 8 }}>
+                {grades.complete ? "Nota final" : "Promedio a la fecha"}
+                <span className={`grade-pill ${grades.final.passed ? "grade-pill--pass" : "grade-pill--fail"}`}>{grades.final.label}</span>
+              </span>
+            )}
+          </div>
+          <StudentAssessmentList slug={slug} items={grades.items} timezone={community.timezone} locale={community.locale} />
+        </section>
+      )}
       {access.allowed && lessons.length > 0 && (
         <LessonNav base={base} modules={course.modules} completed={completed} />
       )}

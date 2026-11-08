@@ -8,7 +8,7 @@ import { Field, PageHeading, SubmitButton } from "@/src/components/ui";
 import { requirePagePermission } from "@/src/lib/auth/guards";
 import { can } from "@/src/lib/auth/permissions";
 import { prisma } from "@/src/lib/db";
-import { organizationLabels, organizationTypes } from "@/src/lib/organization";
+import { organizationLabels, organizationTypes, paymentsEnabled } from "@/src/lib/organization";
 
 export const metadata: Metadata = { title: "Ajustes" };
 
@@ -56,11 +56,16 @@ export default async function SettingsPage({ params }: { params: Promise<{ slug:
               <option value="PRIVATE">Privada: solo con el enlace</option>
             </select>
           </Field>
-          <Field label="Cómo se entra" hint="Si eliges De pago, solo el equipo y quienes tengan un plan activo podrán entrar.">
+          <Field
+            label="Cómo se entra"
+            hint={paymentsEnabled(community.organizationType)
+              ? "Si eliges De pago, solo el equipo y quienes tengan un plan activo podrán entrar."
+              : "Las instituciones no cobran acceso: sus estudiantes entran por invitación o aprobación."}
+          >
             <select name="joinPolicy" defaultValue={community.joinPolicy}>
               <option value="OPEN">Abierta</option>
               <option value="APPROVAL">Con aprobación</option>
-              <option value="PAID">De pago</option>
+              {paymentsEnabled(community.organizationType) && <option value="PAID">De pago</option>}
             </select>
           </Field>
           <Field label="Tipo de organización" hint="Cambiarlo, o cambiar el nombre legal, quita la verificación.">

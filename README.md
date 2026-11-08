@@ -6,13 +6,18 @@ Hecha con Next.js 16, React 19, Prisma 7 y PostgreSQL. Lista para desplegar en V
 
 ## Qué incluye
 
-**Para miembros**
+Hay tres perfiles: **Platform owner** (la plataforma), **Community owner** (quien dirige una comunidad) y **Estudiante**. El community owner suma a su equipo administradores, community managers, docentes, ayudantes, moderadores y soporte, cada uno con permisos acotados.
+
+Al registrarse se elige entrar como estudiante, creador o institución. Un creador puede vender planes; una institución no cobra acceso y sus estudiantes entran por invitación o aprobación.
+
+**Para estudiantes**
 
 - Muro con categorías, comentarios con respuestas, me gusta y reportes
 - Cursos con módulos, video (YouTube o Vimeo), lecciones en Markdown, cuestionarios y certificado verificable
 - XP, 9 niveles, rachas, insignias y ranking de 7 días, 30 días e histórico
 - Cursos que se desbloquean por nivel o por plan
 - Calendario con confirmación de asistencia
+- Evaluaciones con tiempo límite e intentos, y "Mis notas" con el promedio de cada curso
 - Directorio de miembros, perfiles y notificaciones
 - Tema claro y oscuro, y navegación inferior en el teléfono
 
@@ -22,6 +27,8 @@ Hecha con Next.js 16, React 19, Prisma 7 y PostgreSQL. Lista para desplegar en V
 - Miembros: aprobar, suspender, quitar, cambiar rol, ajustar XP y entregar insignias
 - Invitaciones por enlace y roles con jerarquía
 - Editor de cursos, lecciones y cuestionarios
+- Evaluaciones tipo Moodle: alternativas, selección múltiple, verdadero o falso, respuesta corta, desarrollo y tareas con entrega
+- Escalas de notas por país o propias (1,0–7,0 con exigencia, 0–10, 0–20, porcentaje, letras o conceptos), ponderaciones y libro de notas exportable a CSV
 - Gamificación configurable: puntos, tope diario, niveles e insignias
 - Planes con activación manual de suscripciones
 - Moderación de reportes y registro de actividad
@@ -75,7 +82,7 @@ npm run db:seed
 npm run dev
 ```
 
-El seed crea la comunidad demo `/community/circulo-de-diseno`. Las cuentas `plataforma@koruhub.test`, `dueno@koruhub.test` y `miembro@koruhub.test` usan la contraseña `koru-demo-1234`. Nunca ejecutes el seed en producción.
+El seed crea la comunidad demo `/community/circulo-de-diseno`. Las cuentas `plataforma@koruhub.test`, `dueno@koruhub.test`, `ayudante@koruhub.test` y `miembro@koruhub.test` usan la contraseña `koru-demo-1234`. Nunca ejecutes el seed en producción.
 
 ```bash
 npm run test
@@ -159,3 +166,12 @@ Reglas que conviene mantener:
 - El acceso de pago solo debe activarse desde un webhook verificado, nunca desde el redirect del navegador.
 
 Este proyecto toma ideas de producto de Moodle, block_xp, Discourse, LearnHouse, doodle y Roost, pero no contiene código de ellos.
+
+## Evaluaciones y escalas de notas
+
+- Cada curso tiene cuestionarios y tareas, con ponderación, apertura, cierre, tiempo límite e intentos. Cuenta el mejor intento.
+- Las preguntas de desarrollo y las tareas las corrige un docente o ayudante; el resto se corrige solo y el docente puede ajustar cualquier puntaje.
+- Una escala numérica convierte el porcentaje de logro en nota con una exigencia: con 1,0–7,0 y 60 %, el 60 % de logro es un 4,0. También hay escalas por tramos (letras o conceptos).
+- La nota se calcula siempre desde el porcentaje con la escala vigente: si cambias la exigencia, el libro de notas del curso se recalcula al instante.
+- La nota final es el promedio ponderado de notas (no de porcentajes) en escalas numéricas, y de porcentajes en escalas por tramos.
+- Las respuestas correctas nunca llegan al navegador mientras se rinde, y solo se muestran cuando el estudiante ya no tiene intentos.

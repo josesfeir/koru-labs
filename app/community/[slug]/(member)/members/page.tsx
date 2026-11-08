@@ -53,7 +53,7 @@ export default async function MembersPage({
                   <Avatar name={member.user.name} image={member.user.image} />
                   <span style={{ minWidth: 0 }}>
                     <strong>{member.user.name}</strong>
-                    <small>{member.role === "MEMBER" ? member.user.bio ?? "Miembro" : roleLabels[member.role]}</small>
+                    <small>{member.role === "MEMBER" ? member.user.bio ?? roleLabels.MEMBER : roleLabels[member.role]}</small>
                   </span>
                   <LevelChip level={member.level} />
                 </span>

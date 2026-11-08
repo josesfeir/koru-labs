@@ -5,26 +5,9 @@ import { z } from "zod";
 
 import { fields, run, UserError, type ActionResult } from "@/src/lib/action";
 import { requireMember, requirePermission } from "@/src/lib/auth/guards";
+import { zonedToUtc } from "@/src/lib/dates";
 import { prisma } from "@/src/lib/db";
 import { awardXp, revokeXp } from "@/src/lib/gamification/award";
-
-/** Convierte una fecha `datetime-local` tomada como hora de la zona de la comunidad. */
-function zonedToUtc(local: string, timeZone: string) {
-  const guess = new Date(`${local}:00Z`);
-  if (Number.isNaN(guess.getTime())) throw new UserError("Elige una fecha válida.");
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    hourCycle: "h23",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).formatToParts(guess);
-  const get = (type: string) => Number(parts.find((part) => part.type === type)?.value);
-  const shown = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"));
-  return new Date(guess.getTime() - (shown - guess.getTime()));
-}
 
 export async function createEvent(_: ActionResult, formData: FormData): Promise<ActionResult> {
   return run(async () => {

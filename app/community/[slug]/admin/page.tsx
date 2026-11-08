@@ -7,6 +7,7 @@ import { requireMember } from "@/src/lib/auth/guards";
 import { can } from "@/src/lib/auth/permissions";
 import { prisma } from "@/src/lib/db";
 import { formatMoney, formatNumber, nowMs } from "@/src/lib/format";
+import { paymentsEnabled } from "@/src/lib/organization";
 
 export const metadata: Metadata = { title: "Resumen" };
 
@@ -24,7 +25,8 @@ export default async function AdminOverviewPage({ params }: { params: Promise<{ 
   const now = nowMs();
   const since = new Date(now - 30 * DAY);
   const weeksAgo = new Date(now - 8 * 7 * DAY);
-  const [active, recent, posts, lessons, pendingMembers, openReports, pendingSubscriptions, subscriptions, joins, courses] =
+  const sells = paymentsEnabled(community.organizationType);
+  const [active, recent, posts, lessons, pendingMembers, openReports, pendingSubscriptions, subscriptions, joins, courses, toGrade] =
     await Promise.all([
       prisma.communityMember.count({ where: { communityId: id, status: "ACTIVE" } }),
       prisma.communityMember.count({ where: { communityId: id, status: "ACTIVE", joinedAt: { gte: since } } }),
@@ -36,6 +38,7 @@ export default async function AdminOverviewPage({ params }: { params: Promise<{ 
       prisma.subscription.findMany({ where: { communityId: id, status: "ACTIVE" }, select: { amount: true, plan: { select: { interval: true } } } }),
       prisma.communityMember.findMany({ where: { communityId: id, joinedAt: { gte: weeksAgo } }, select: { joinedAt: true } }),
       prisma.course.count({ where: { communityId: id } }),
+      prisma.assessmentSubmission.count({ where: { status: "SUBMITTED", assessment: { communityId: id } } }),
     ]);
 
   const monthly = subscriptions.reduce((sum, subscription) => {
@@ -52,7 +55,8 @@ export default async function AdminOverviewPage({ params }: { params: Promise<{ 
 
   const tasks = [
     { label: "Solicitudes de ingreso", count: pendingMembers, href: `/community/${slug}/admin/members?status=PENDING` },
-    { label: "Planes por activar", count: pendingSubscriptions, href: `/community/${slug}/admin/plans` },
+    { label: "Planes por activar", count: sells ? pendingSubscriptions : 0, href: `/community/${slug}/admin/plans` },
+    { label: "Entregas por corregir", count: can(member.role, "grades.grade") ? toGrade : 0, href: `/community/${slug}/admin/grading` },
     { label: "Reportes abiertos", count: openReports, href: `/community/${slug}/admin/moderation` },
   ].filter((task) => task.count > 0);
 
@@ -79,6 +83,7 @@ export default async function AdminOverviewPage({ params }: { params: Promise<{ 
             ))
           )}
         </section>
+        {sells ? (
         <section className="panel">
           <h2 style={{ marginBottom: 4 }}>Ingresos recurrentes estimados</h2>
           <p style={{ fontFamily: "'Outfit Variable', sans-serif", fontSize: "1.6rem", fontWeight: 700, color: "var(--ink)" }}>
@@ -88,6 +93,17 @@ export default async function AdminOverviewPage({ params }: { params: Promise<{ 
             Calculado por mes con {subscriptions.length} {subscriptions.length === 1 ? "suscripción activa" : "suscripciones activas"}. No son cobros confirmados: la pasarela de pago está pendiente.
           </p>
         </section>
+        ) : (
+          <section className="panel">
+            <h2 style={{ marginBottom: 4 }}>Entregas por corregir</h2>
+            <p style={{ fontFamily: "'Outfit Variable', sans-serif", fontSize: "1.6rem", fontWeight: 700, color: "var(--ink)" }}>
+              {formatNumber(toGrade)}
+            </p>
+            <p className="small muted">
+              Cuestionarios con desarrollo y tareas que esperan nota. <Link className="link" href={`/community/${slug}/admin/grading`}>Ir a evaluaciones</Link>
+            </p>
+          </section>
+        )}
         <section className="panel">
           <h2 style={{ marginBottom: 14 }}>Nuevos miembros por semana</h2>
           <div className="bars" role="img" aria-label={`Ingresos de miembros en las últimas 8 semanas: ${weeks.map((week) => week.count).join(", ")}`}>

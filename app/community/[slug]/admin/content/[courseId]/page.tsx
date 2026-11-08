@@ -8,6 +8,7 @@ import { ActionForm } from "@/src/components/action-form";
 import { Field, PageHeading, SubmitButton } from "@/src/components/ui";
 import { requirePagePermission } from "@/src/lib/auth/guards";
 import { prisma } from "@/src/lib/db";
+import { paymentsEnabled } from "@/src/lib/organization";
 
 export const metadata: Metadata = { title: "Editar curso" };
 
@@ -24,7 +25,8 @@ export default async function CourseEditorPage({ params }: { params: Promise<{ s
     },
   });
   if (!course) notFound();
-  const plans = await prisma.plan.findMany({ where: { communityId: community.id, active: true } });
+  const sellsPlans = paymentsEnabled(community.organizationType);
+  const plans = sellsPlans ? await prisma.plan.findMany({ where: { communityId: community.id, active: true } }) : [];
   const base = `/community/${slug}/admin/content`;
 
   return (
@@ -47,23 +49,27 @@ export default async function CourseEditorPage({ params }: { params: Promise<{ s
                 <option value="ARCHIVED">Archivado</option>
               </select>
             </Field>
-            <Field label="Acceso" hint="El nivel premia la participación; el plan lo reserva a quienes tengan una suscripción activa.">
+            <Field label="Acceso" hint={sellsPlans ? "El nivel premia la participación; el plan lo reserva a quienes tengan una suscripción activa." : "El nivel premia la participación."}>
               <select name="access" defaultValue={course.access}>
-                <option value="OPEN">Abierto a todos los miembros</option>
+                <option value="OPEN">Abierto a todos los estudiantes</option>
                 <option value="LEVEL">Se desbloquea por nivel</option>
-                <option value="PLAN">Incluido en un plan</option>
+                {sellsPlans && <option value="PLAN">Incluido en un plan</option>}
               </select>
             </Field>
             <div className="form-grid">
               <Field label="Nivel requerido">
                 <input name="requiredLevel" type="number" min={1} max={100} defaultValue={course.requiredLevel ?? 1} />
               </Field>
-              <Field label="Plan requerido">
-                <select name="planId" defaultValue={course.planId ?? ""}>
-                  <option value="">Sin plan</option>
-                  {plans.map((plan) => <option key={plan.id} value={plan.id}>{plan.name}</option>)}
-                </select>
-              </Field>
+              {sellsPlans ? (
+                <Field label="Plan requerido">
+                  <select name="planId" defaultValue={course.planId ?? ""}>
+                    <option value="">Sin plan</option>
+                    {plans.map((plan) => <option key={plan.id} value={plan.id}>{plan.name}</option>)}
+                  </select>
+                </Field>
+              ) : (
+                <input type="hidden" name="planId" value="" />
+              )}
             </div>
             <div><SubmitButton>Guardar curso</SubmitButton></div>
           </ActionForm>
