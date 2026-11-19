@@ -1,15 +1,15 @@
 export type LevelDefinition = { level: number; name: string; xpRequired: number };
 
 export const defaultLevels: LevelDefinition[] = [
-  { level: 1, name: "Semilla", xpRequired: 0 },
-  { level: 2, name: "Brote", xpRequired: 30 },
-  { level: 3, name: "Raíz", xpRequired: 80 },
-  { level: 4, name: "Tallo", xpRequired: 170 },
-  { level: 5, name: "Hoja", xpRequired: 320 },
-  { level: 6, name: "Fronda", xpRequired: 600 },
-  { level: 7, name: "Espiral", xpRequired: 1100 },
-  { level: 8, name: "Copa", xpRequired: 2000 },
-  { level: 9, name: "Bosque", xpRequired: 3600 },
+  { level: 1, name: "Explorador", xpRequired: 0 },
+  { level: 2, name: "Rastreador", xpRequired: 30 },
+  { level: 3, name: "Guerrero", xpRequired: 80 },
+  { level: 4, name: "Guardián", xpRequired: 170 },
+  { level: 5, name: "Veterano", xpRequired: 320 },
+  { level: 6, name: "Campeón", xpRequired: 600 },
+  { level: 7, name: "Vencedor", xpRequired: 1100 },
+  { level: 8, name: "Maestro", xpRequired: 2000 },
+  { level: 9, name: "Gran Líder", xpRequired: 3600 },
 ];
 
 export const defaultBadges = [

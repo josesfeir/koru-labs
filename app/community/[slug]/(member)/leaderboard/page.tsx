@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { KairuLadder } from "@/src/components/kairu";
 import { LevelCard } from "@/src/components/member-rail";
 import { Avatar, BadgeIcon, EmptyState, LevelChip, PageHeading } from "@/src/components/ui";
 import { requireMember } from "@/src/lib/auth/guards";
@@ -8,6 +9,7 @@ import { prisma } from "@/src/lib/db";
 import { formatNumber } from "@/src/lib/format";
 import { getLeaderboard, type LeaderboardWindow } from "@/src/lib/gamification/queries";
 import { sortLevels } from "@/src/lib/gamification/levels";
+import { kairuEnabled } from "@/src/lib/kairu";
 
 export const metadata: Metadata = { title: "Ranking" };
 
@@ -32,6 +34,7 @@ export default async function LeaderboardPage({
     prisma.gamificationConfig.findUnique({ where: { communityId: community.id } }),
   ]);
   const ownedIds = new Set(owned.map((badge) => badge.badgeId));
+  const kairu = kairuEnabled(community);
 
   const ways = config
     ? [
@@ -102,15 +105,19 @@ export default async function LeaderboardPage({
         <aside className="rail">
           <LevelCard slug={slug} />
           <section className="panel">
-            <h2 style={{ marginBottom: 8 }}>Niveles</h2>
-            <div className="level-ladder">
-              {sortLevels(levels).map((level) => (
-                <div key={level.level} data-current={level.level === member.level || undefined}>
-                  <span>{level.level}. {level.name}</span>
-                  <span className="tabular">{formatNumber(level.xpRequired)} XP</span>
-                </div>
-              ))}
-            </div>
+            <h2 style={{ marginBottom: 8 }}>{kairu ? "Etapas y niveles" : "Niveles"}</h2>
+            {kairu ? (
+              <KairuLadder levels={sortLevels(levels)} current={member.level} />
+            ) : (
+              <div className="level-ladder">
+                {sortLevels(levels).map((level) => (
+                  <div key={level.level} data-current={level.level === member.level || undefined}>
+                    <span>{level.level}. {level.name}</span>
+                    <span className="tabular">{formatNumber(level.xpRequired)} XP</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
           {config?.enabled && (
             <section className="panel">

@@ -1,9 +1,11 @@
 import { Lock, MessageCircle, Pin } from "lucide-react";
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 
 import { createPost, togglePostLike } from "@/src/actions/feed";
 import { ActionForm } from "@/src/components/action-form";
+import { ArokiWelcome } from "@/src/components/aroki-welcome";
 import { LikeButton } from "@/src/components/like-button";
 import { LevelCard, RailLeaderboard, RailNextEvent } from "@/src/components/member-rail";
 import { Avatar, EmptyState, Field, LevelChip, Pager, SubmitButton } from "@/src/components/ui";
@@ -11,6 +13,7 @@ import { getCommunity, requireMember } from "@/src/lib/auth/guards";
 import { isStaff } from "@/src/lib/auth/permissions";
 import { prisma } from "@/src/lib/db";
 import { plainText, timeAgo } from "@/src/lib/format";
+import { arokiWelcomeCookie, kairuEnabled } from "@/src/lib/kairu";
 
 const PAGE_SIZE = 20;
 
@@ -48,10 +51,12 @@ export default async function FeedPage({ params, searchParams }: Props) {
   });
   const visible = posts.slice(0, PAGE_SIZE);
   const writable = categories.filter((category) => !category.staffOnly || isStaff(member.role));
+  const showWelcome = kairuEnabled(community) && !(await cookies()).has(arokiWelcomeCookie(slug));
 
   return (
     <main className="page community-page with-rail">
       <div className="stack">
+        {showWelcome && <ArokiWelcome slug={slug} />}
         <Link className="mobile-progress" href={`/community/${slug}/leaderboard`}>
           <LevelChip level={member.level} />
           <span>Tu progreso</span>

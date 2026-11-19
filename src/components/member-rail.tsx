@@ -6,8 +6,10 @@ import { prisma } from "@/src/lib/db";
 import { formatDateTime, formatNumber } from "@/src/lib/format";
 import { levelProgress } from "@/src/lib/gamification/levels";
 import { getLeaderboard } from "@/src/lib/gamification/queries";
+import { kairuEnabled } from "@/src/lib/kairu";
 
 import { KoruProgress } from "./brand";
+import { KairuLevel } from "./kairu";
 import { LevelChip } from "./ui";
 
 export async function LevelCard({ slug }: { slug: string }) {
@@ -19,8 +21,15 @@ export async function LevelCard({ slug }: { slug: string }) {
     ? `Nivel ${progress.current.level}, ${progress.percent}% hacia el nivel ${progress.next.level}`
     : `Nivel máximo, ${progress.current.level}`;
 
+  const detail = progress.next
+    ? `${formatNumber(member.xp)} XP · te faltan ${formatNumber(progress.remaining)} para ${progress.next.name}`
+    : `${formatNumber(member.xp)} XP · llegaste al nivel más alto`;
+
   return (
     <section className="panel" aria-label="Tu progreso">
+      {kairuEnabled(community) ? (
+        <KairuLevel level={progress.current.level} name={progress.current.name} percent={progress.percent} detail={detail} />
+      ) : (
       <div className="level-card">
         <KoruProgress percent={progress.percent} label={label} />
         <div>
@@ -30,6 +39,7 @@ export async function LevelCard({ slug }: { slug: string }) {
           </p>
         </div>
       </div>
+      )}
       <div className="streak-row">
         <div><strong>{formatNumber(member.xp)}</strong><span>XP</span></div>
         <div><strong><Flame size={15} aria-hidden style={{ display: "inline", marginTop: -3 }} /> {member.streakDays}</strong><span>días de racha</span></div>

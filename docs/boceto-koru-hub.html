@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boceto Koru Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  /* Tokens copiados de app/globals.css */
+  :root {
+    color-scheme: light;
+    --ground: #f9fafb; --surface: #ffffff; --raised: #f3f1ec;
+    --border: #e3dfd7; --border-strong: #c9c3b8;
+    --ink: #1a1d21; --text: #2a2e34; --secondary: #5f6673;
+    --copper: #b88655; --copper-text: #85562a; --copper-soft: #f4ebe1;
+    --cyan: #00e5ff; --on-cyan: #1a1d21; --data: #007f8f;
+    --danger: #b3261e; --danger-soft: #fbeae8; --ok: #1f7a4d; --ok-soft: #e6f4ec;
+    --shadow: 0 8px 24px rgb(26 29 33 / 0.08);
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --ground: #131518; --surface: #1a1d21; --raised: #24282d;
+    --border: #30353b; --border-strong: #474d55;
+    --ink: #f6f4f0; --text: #dfe1e4; --secondary: #a3aab4;
+    --copper: #d3a374; --copper-text: #deb48b; --copper-soft: #2f2720;
+    --cyan: #00e5ff; --on-cyan: #101214; --data: #00e5ff;
+    --danger: #ff8a80; --danger-soft: #3a2120; --ok: #6fd3a0; --ok-soft: #1c3026;
+    --shadow: 0 10px 28px rgb(0 0 0 / 0.4);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--ground); color: var(--text); font: 15px/1.55 Manrope, system-ui, sans-serif; }
+  h1, h2, h3 { color: var(--ink); font-family: Outfit, system-ui, sans-serif; letter-spacing: -0.015em; line-height: 1.2; }
+  h1 { font-size: 1.75rem; } h2 { font-size: 1.2rem; } h3 { font-size: 1rem; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 32px 16px 64px; display: grid; gap: 40px; }
+  .muted { color: var(--secondary); } .small { font-size: 0.85rem; }
+  .section-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+  .tag { display: inline-flex; padding: 2px 9px; border-radius: 999px; background: var(--raised); color: var(--secondary); font-size: 0.75rem; font-weight: 700; }
+  .tag--copper { background: var(--copper-soft); color: var(--copper-text); }
+  .tag--ok { background: var(--ok-soft); color: var(--ok); }
+  .btn { display: inline-flex; align-items: center; padding: 8px 14px; border-radius: 10px; font-weight: 700; font-size: 0.88rem; border: 1px solid transparent; }
+  .btn--primary { background: var(--cyan); color: var(--on-cyan); }
+  .btn--quiet { background: var(--surface); border-color: var(--border-strong); color: var(--ink); }
+  .toggle { position: fixed; top: 14px; right: 14px; z-index: 10; cursor: pointer; font: inherit; box-shadow: var(--shadow); }
+
+  /* Paleta */
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .swatch { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); }
+  .swatch i { display: block; height: 64px; border-bottom: 1px solid var(--border); }
+  .swatch div { padding: 8px 10px; }
+  .swatch strong { display: block; color: var(--ink); font-size: 0.85rem; }
+  .swatch code { font-size: 0.78rem; color: var(--secondary); }
+  .type-row { display: flex; gap: 24px; flex-wrap: wrap; align-items: baseline; }
+
+  /* Marco de pantalla */
+  .screen { border: 1px solid var(--border-strong); border-radius: 16px; overflow: hidden; background: var(--ground); box-shadow: var(--shadow); }
+  .screen__bar { display: flex; gap: 6px; padding: 9px 12px; background: var(--raised); border-bottom: 1px solid var(--border); }
+  .screen__bar span { width: 10px; height: 10px; border-radius: 50%; background: var(--border-strong); }
+  .screen__bar code { margin-left: 8px; font-size: 0.75rem; color: var(--secondary); }
+  .c-header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 20px 0; }
+  .c-top { display: flex; align-items: center; justify-content: space-between; }
+  .c-id { display: flex; align-items: center; gap: 10px; font-family: Outfit; font-weight: 700; color: var(--ink); }
+  .logo { width: 30px; height: 30px; border-radius: 8px; background: var(--copper); color: #1a1d21; display: grid; place-items: center; font: 800 0.72rem Outfit; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--copper-soft); color: var(--copper-text); display: inline-grid; place-items: center; font: 800 0.72rem Outfit; flex: none; }
+  .tabs { display: flex; gap: 20px; margin-top: 10px; font-size: 0.9rem; font-weight: 600; color: var(--secondary); overflow-x: auto; }
+  .tabs span { padding-bottom: 10px; white-space: nowrap; }
+  .tabs .on { color: var(--ink); border-bottom: 2px solid var(--copper); }
+  .c-body { padding: 20px; display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 18px; }
+  .post { display: grid; gap: 8px; }
+  .post + .post { margin-top: 12px; }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .between { justify-content: space-between; }
+  .level { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 6px; background: var(--copper-soft); color: var(--copper-text); font-size: 0.72rem; font-weight: 800; }
+  .meter { height: 6px; border-radius: 3px; background: var(--raised); overflow: hidden; }
+  .meter span { display: block; height: 100%; background: var(--data); }
+  .rank { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 0.88rem; }
+  .rank:first-of-type { border-top: 0; }
+  .rank b { margin-left: auto; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+  /* Admin */
+  .admin { display: grid; grid-template-columns: 210px minmax(0, 1fr); }
+  .side { padding: 16px 10px; display: grid; gap: 2px; align-content: start; border-right: 1px solid var(--border); }
+  .side span { padding: 8px 12px; border-radius: 10px; font-size: 0.88rem; font-weight: 600; color: var(--secondary); }
+  .side .on { background: var(--copper-soft); color: var(--copper-text); }
+  .admin main { padding: 20px; display: grid; gap: 16px; align-content: start; }
+  .metrics { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
+  .metrics div { padding: 14px 16px; border-left: 1px solid var(--border); }
+  .metrics div:first-child { border-left: 0; }
+  .metrics strong { display: block; font: 700 1.5rem Outfit; color: var(--ink); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  th { text-align: left; font-size: 0.75rem; color: var(--secondary); padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  td { padding: 10px; border-bottom: 1px solid var(--border); }
+  tr:last-child td { border-bottom: 0; }
+  .grade { display: inline-grid; place-items: center; min-width: 42px; padding: 3px 9px; border-radius: 8px; font: 700 0.9rem Outfit; }
+  .pass { background: var(--ok-soft); color: var(--ok); } .fail { background: var(--danger-soft); color: var(--danger); }
+
+  /* Niveles e insignias */
+  .levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+  .lvl { text-align: center; padding: 14px 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+  .lvl svg { width: 44px; height: 44px; color: var(--copper); }
+  .lvl.locked { opacity: 0.45; filter: grayscale(1); }
+  .lvl strong { display: block; color: var(--ink); font-size: 0.88rem; }
+
+  @media (max-width: 760px) {
+    .c-body, .admin { grid-template-columns: 1fr; }
+    .side { grid-auto-flow: column; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+    .side span { white-space: nowrap; }
+  }
+</style>
+</head>
+<body>
+<button class="btn btn--quiet toggle" onclick="document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'">Claro / oscuro</button>
+
+<div class="wrap">
+  <header>
+    <div class="row">
+      <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path id="spiral" fill="none" stroke="#b88655" stroke-width="3.2" stroke-linecap="round"/></svg>
+      <h1>Koru <span style="color:var(--copper)">Hub</span></h1>
+    </div>
+    <p class="muted" style="margin-top:6px">Boceto de referencia de la plataforma actual: paleta, tipografía y pantallas principales. Usa el botón de arriba a la derecha para ver el modo oscuro.</p>
+  </header>
+
+  <section>
+    <div class="section-title"><h2>Paleta</h2><span class="small muted">Los valores cambian según el modo claro u oscuro</span></div>
+    <div class="swatches" id="swatches"></div>
+  </section>
+
+  <section class="panel">
+    <h2 style="margin-bottom:12px">Tipografía</h2>
+    <div class="type-row">
+      <div><h1>Outfit 700</h1><span class="small muted">Títulos</span></div>
+      <div><p style="font-size:1.05rem">Manrope 400 a 800</p><span class="small muted">Texto e interfaz</span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-title"><h2>Comunidad: muro</h2><span class="small muted">Vista del estudiante</span></div>
+    <div class="screen">
+      <div class="screen__bar"><span></span><span></span><span></span><code>/community/circulo-de-diseno</code></div>
+      <div class="c-header">
+        <div class="c-top">
+          <div class="c-id"><span class="logo">CD</span>Círculo de Diseño</div>
+          <span class="avatar">MC</span>
+        </div>
+        <div class="tabs"><span class="on">Comunidad</span><span>Cursos</span><span>Calendario</span><span>Miembros</span><span>Ranking</span></div>
+      </div>
+      <div class="c-body">
+        <div>
+          <div class="panel post">
+            <div class="row"><span class="avatar">AM</span><div><strong style="color:var(--ink)">Antonia Morales</strong> <span class="level">6</span><div class="small muted">hace 2 horas · Anuncios</div></div><span class="tag tag--copper" style="margin-left:auto">Fijada</span></div>
+            <h3>Bienvenida al Círculo</h3>
+            <p>Preséntate en un comentario: <b>qué haces</b> y qué quieres aprender este mes.</p>
+            <div class="row small muted">♥ 12 · 💬 8</div>
+          </div>
+          <div class="panel post">
+            <div class="row"><span class="avatar">CT</span><div><strong style="color:var(--ink)">Camila Torres</strong> <span class="level">5</span><div class="small muted">ayer · General</div></div></div>
+            <h3>¿Cómo documentan sus decisiones de diseño?</h3>
+            <p>Estoy armando una plantilla para registrar decisiones. ¿Qué campos les han servido?</p>
+          </div>
+        </div>
+        <aside class="panel" style="align-self:start">
+          <div class="row between"><h3>Tu progreso</h3><span class="level">2</span></div>
+          <p class="small muted" style="margin:6px 0">Nivel 2 · Brote · 45 / 80 XP</p>
+          <div class="meter"><span style="width:56%"></span></div>
+          <h3 style="margin:18px 0 6px">Ranking 30 días</h3>
+          <div class="rank"><span class="avatar">AM</span>Antonia <b>640</b></div>
+          <div class="rank"><span class="avatar">CT</span>Camila <b>340</b></div>
+          <div class="rank"><span class="avatar">MC</span>Matías <b>45</b></div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-title"><h2>Panel del dueño: libro de notas</h2><span class="small muted">Vista de administración</span></div>
+    <div class="screen">
+      <div class="screen__bar"><span></span><span></span><span></span><code>/community/circulo-de-diseno/admin/grading</code></div>
+      <div class="admin">
+        <nav class="side"><span>Resumen</span><span>Miembros</span><span>Cursos</span><span class="on">Evaluaciones</span><span>Gamificación</span><span>Planes y pagos</span><span>Ajustes</span><span>Marca blanca</span></nav>
+        <main>
+          <div class="row between"><div><h2>Sistemas de diseño para equipos</h2><p class="small muted">Chile 1,0–7,0 · aprueba 4,0 con 60 %</p></div><span class="btn btn--primary">Nueva evaluación</span></div>
+          <div class="metrics"><div><span class="small muted">Cursos</span><strong>2</strong></div><div><span class="small muted">Evaluaciones</span><strong>2</strong></div><div><span class="small muted">Por corregir</span><strong>1</strong></div></div>
+          <div class="panel" style="padding:8px 12px; overflow-x:auto">
+            <table>
+              <tr><th>Estudiante</th><th>Prueba 1 · 40 %</th><th>Tarea · 60 %</th><th>Final</th></tr>
+              <tr><td><span class="row"><span class="avatar">MC</span>Matías Contreras</span></td><td><span class="grade pass">4,3</span></td><td><span class="grade pass">5,5</span></td><td><span class="grade pass">5,0</span></td></tr>
+              <tr><td><span class="row"><span class="avatar">PP</span>Paula Pérez</span></td><td><span class="grade fail">3,2</span></td><td><span class="tag tag--copper">En revisión</span></td><td><span class="grade fail">3,2*</span></td></tr>
+            </table>
+          </div>
+        </main>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-title"><h2>Niveles actuales</h2><span class="small muted">Ya siguen la idea del helecho: base para el mundo isekai</span></div>
+    <div class="levels" id="levels"></div>
+  </section>
+
+  <section class="panel">
+    <h2 style="margin-bottom:10px">Componentes</h2>
+    <div class="row">
+      <span class="btn btn--primary">Botón principal</span>
+      <span class="btn btn--quiet">Botón secundario</span>
+      <span class="tag">Etiqueta</span>
+      <span class="tag tag--copper">Cobre</span>
+      <span class="tag tag--ok">Aprobado</span>
+      <span class="level">7</span>
+      <span class="grade pass">6,5</span>
+      <span class="grade fail">3,1</span>
+    </div>
+  </section>
+</div>
+
+<script>
+  // Espiral del logo (misma forma que usa la app).
+  (function () {
+    const size = 40, c = size / 2, outer = size / 2 - 3, turns = 2.4, inner = 2, steps = Math.round(turns * 36);
+    let d = "";
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps, a = t * turns * 2 * Math.PI, r = inner + (outer - inner) * t;
+      d += (i ? " L" : "M") + (c + r * Math.cos(a)).toFixed(2) + " " + (c + r * Math.sin(a)).toFixed(2);
+    }
+    document.getElementById("spiral").setAttribute("d", d);
+  })();
+
+  const tokens = [
+    ["Cobre (marca)", "--copper"], ["Cobre texto", "--copper-text"], ["Cobre suave", "--copper-soft"],
+    ["Cian (acción)", "--cyan"], ["Datos / foco", "--data"], ["Tinta", "--ink"],
+    ["Texto", "--text"], ["Secundario", "--secondary"], ["Fondo", "--ground"],
+    ["Superficie", "--surface"], ["Elevado", "--raised"], ["Borde", "--border"],
+    ["Éxito", "--ok"], ["Error", "--danger"],
+  ];
+  function paint() {
+    const css = getComputedStyle(document.documentElement);
+    document.getElementById("swatches").innerHTML = tokens.map(([name, v]) => {
+      const hex = css.getPropertyValue(v).trim().toUpperCase();
+      return `<div class="swatch"><i style="background:${hex}"></i><div><strong>${name}</strong><code>${hex} · ${v}</code></div></div>`;
+    }).join("");
+  }
+  paint();
+  new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+  const levels = ["Semilla", "Brote", "Raíz", "Tallo", "Hoja", "Fronda", "Espiral", "Copa", "Bosque"];
+  document.getElementById("levels").innerHTML = levels.map((name, i) => `
+    <div class="lvl${i > 2 ? " locked" : ""}">
+      <svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" fill="none" stroke="currentColor" stroke-width="2.5" opacity=".35"/>
+      <text x="22" y="28" text-anchor="middle" font-family="Outfit" font-weight="700" font-size="16" fill="currentColor">${i + 1}</text></svg>
+      <strong>${name}</strong><span class="small muted">${[0, 30, 80, 170, 320, 600, 1100, 2000, 3600][i]} XP</span>
+    </div>`).join("");
+</script>
+</body>
+</html>

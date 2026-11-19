@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { can, isStaff, type CommunityRole } from "@/src/lib/auth/permissions";
+import { kairuEnabled } from "@/src/lib/kairu";
 
 import { CommunityLogo } from "./community-logo";
 import { NavLink } from "./nav-link";
@@ -10,7 +11,13 @@ import { NotificationBell, UserMenu } from "./site-header";
 import { ThemeToggle } from "./theme-toggle";
 
 type Props = {
-  community: { name: string; slug: string; logoUrl: string | null; accentColor: string };
+  community: {
+    name: string;
+    slug: string;
+    logoUrl: string | null;
+    accentColor: string;
+    whiteLabel?: { status: string } | null;
+  };
   user: { id: string; name: string; image: string | null; platformRole: string };
   role: CommunityRole;
   children: ReactNode;
@@ -28,7 +35,8 @@ export function CommunityShell({ community, user, role, children }: Props) {
   const showAdmin = isStaff(role) && can(role, "community.read");
 
   return (
-    <>
+    // `display: contents` no altera el diseño: solo activa los estilos de Kairu.
+    <div className={kairuEnabled(community) ? "kairu" : undefined} style={{ display: "contents" }}>
       <header className="community-header no-print">
         <div className="community-header__top">
           <Link className="community-id" href={base}>
@@ -62,6 +70,6 @@ export function CommunityShell({ community, user, role, children }: Props) {
           </NavLink>
         ))}
       </nav>
-    </>
+    </div>
   );
 }

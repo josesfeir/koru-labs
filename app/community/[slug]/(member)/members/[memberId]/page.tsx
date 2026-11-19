@@ -3,12 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { KoruProgress } from "@/src/components/brand";
+import { KairuLevel } from "@/src/components/kairu";
 import { Avatar, BadgeIcon, EmptyState } from "@/src/components/ui";
 import { requireMember } from "@/src/lib/auth/guards";
 import { roleLabels } from "@/src/lib/auth/permissions";
 import { prisma } from "@/src/lib/db";
 import { formatDate, formatNumber, timeAgo } from "@/src/lib/format";
 import { levelProgress } from "@/src/lib/gamification/levels";
+import { kairuEnabled } from "@/src/lib/kairu";
 
 export const metadata: Metadata = { title: "Perfil" };
 
@@ -41,13 +43,25 @@ export default async function MemberProfilePage({ params }: { params: Promise<{ 
           </div>
         </div>
         {profile.user.bio && <p style={{ marginTop: 14 }}>{profile.user.bio}</p>}
-        <div className="level-card" style={{ marginTop: 18 }}>
-          <KoruProgress percent={progress.percent} size={72} label={`Nivel ${progress.current.level}`} />
-          <div>
-            <strong>Nivel {progress.current.level} · {progress.current.name}</strong>
-            <p className="small muted">{formatNumber(profile.xp)} XP · Racha más larga: {profile.longestStreak} días</p>
+        {kairuEnabled(community) ? (
+          <div style={{ marginTop: 18 }}>
+            <KairuLevel
+              level={progress.current.level}
+              name={progress.current.name}
+              percent={progress.percent}
+              size={72}
+              detail={`${formatNumber(profile.xp)} XP · Racha más larga: ${profile.longestStreak} días`}
+            />
           </div>
-        </div>
+        ) : (
+          <div className="level-card" style={{ marginTop: 18 }}>
+            <KoruProgress percent={progress.percent} size={72} label={`Nivel ${progress.current.level}`} />
+            <div>
+              <strong>Nivel {progress.current.level} · {progress.current.name}</strong>
+              <p className="small muted">{formatNumber(profile.xp)} XP · Racha más larga: {profile.longestStreak} días</p>
+            </div>
+          </div>
+        )}
         <div className="streak-row">
           <div><strong>{profile._count.posts}</strong><span>publicaciones</span></div>
           <div><strong>{profile._count.comments}</strong><span>comentarios</span></div>

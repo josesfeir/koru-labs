@@ -10,9 +10,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { initials } from "@/src/lib/format";
+import { badgeIconArt, levelIcon } from "@/src/lib/kairu";
 
 export function Avatar({
   name,
@@ -35,11 +36,18 @@ export function Avatar({
   );
 }
 
+/** Dentro de `.kairu` el número se cambia por la ilustración del nivel (ver globals.css). */
 export function LevelChip({ level }: { level: number }) {
+  const art = levelIcon(level);
   return (
-    <span className="level-chip" title={`Nivel ${level}`}>
+    <span
+      className="level-chip"
+      title={`Nivel ${level}`}
+      data-art={art ? "" : undefined}
+      style={art ? ({ "--kairu-art": `url(${art})` } as CSSProperties) : undefined}
+    >
       <span className="sr-only">Nivel </span>
-      {level}
+      <span className="level-chip__number">{level}</span>
     </span>
   );
 }
@@ -80,9 +88,14 @@ const badgeIcons: Record<string, LucideIcon> = {
   star: Star,
 };
 
+/** Dentro de `.kairu` el icono se cambia por la insignia ilustrada (ver globals.css). */
 export function BadgeIcon({ icon, size = 20 }: { icon: string; size?: number }) {
   const Icon = badgeIcons[icon] ?? Award;
-  return <Icon size={size} aria-hidden />;
+  return (
+    <span className="badge-art" style={{ "--kairu-art": `url(${badgeIconArt(icon)})` } as CSSProperties}>
+      <Icon size={size} aria-hidden />
+    </span>
+  );
 }
 
 export const badgeIconOptions = [
