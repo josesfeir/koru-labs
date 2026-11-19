@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { getCommunity } from "@/src/lib/auth/guards";
+import { iconMetadata } from "@/src/lib/app-icons";
 import { brandForCommunity, platformBrand } from "@/src/lib/brand";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -8,7 +9,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const brand = community ? brandForCommunity(community) : platformBrand;
   return {
     title: { default: community?.name ?? brand.name, template: `%s · ${brand.name}` },
-    ...(brand.whiteLabel && brand.logoUrl ? { icons: { icon: brand.logoUrl } } : {}),
+    // En el dominio de Koru Hub, una comunidad con marca blanca se instala con su propia marca.
+    ...(brand.whiteLabel && community ? iconMetadata(brand, `?c=${encodeURIComponent(community.slug)}`) : {}),
   };
 }
 
