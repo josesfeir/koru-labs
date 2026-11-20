@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { NavLink } from "@/src/components/nav-link";
 import { SiteHeader } from "@/src/components/site-header";
 import { requirePlatformPage } from "@/src/lib/auth/platform";
+import { platformOwnerLogo, platformOwnerTitle } from "@/src/lib/platform-owner";
 
 export const metadata: Metadata = { title: { default: "Plataforma", template: "%s · Plataforma" } };
 
@@ -21,6 +22,14 @@ export default async function PlatformLayout({ children }: { children: React.Rea
       <SiteHeader />
       <div className="admin-shell">
         <nav className="admin-nav" aria-label="Plataforma">
+          <div className="owner-badge">
+            {/* eslint-disable-next-line @next/next/no-img-element -- emblema estático */}
+            <img src={platformOwnerLogo} alt="" width={44} height={44} />
+            <span>
+              <strong>{platformOwnerTitle}</strong>
+              <small>Panel de la plataforma</small>
+            </span>
+          </div>
           {sections.map((section) => (
             <NavLink key={section.href} href={section.href} exact={section.exact}>
               <section.icon size={17} aria-hidden />

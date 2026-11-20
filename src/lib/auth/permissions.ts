@@ -152,7 +152,7 @@ export function assignableRoles(actor: CommunityRole) {
 }
 
 /**
- * Tres perfiles de cara al usuario: Platform owner (rol de plataforma), Community owner
+ * Tres perfiles de cara al usuario: Jefe Tribal (Platform owner, rol de plataforma), Community owner
  * (OWNER) y Estudiante (MEMBER). El resto son los agentes que el dueño suma a su equipo.
  */
 export const roleLabels: Record<CommunityRole, string> = {

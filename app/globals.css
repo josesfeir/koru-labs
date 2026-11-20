@@ -743,3 +743,17 @@ input[type="color"] { width: 56px; height: 42px; padding: 3px; border: 1px solid
 @media (prefers-reduced-motion: reduce) {
   .kairu-bar span { transition: none; }
 }
+
+/* ---------- Jefe Tribal (Platform Owner) ---------- */
+.owner-tag { gap: 6px; padding-left: 4px; }
+.owner-tag img { flex: none; width: 18px; height: 18px; }
+.owner-badge { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.owner-badge img { flex: none; }
+.owner-badge strong { display: block; color: var(--ink); font-family: "Outfit Variable", sans-serif; line-height: 1.2; }
+.owner-badge small { color: var(--secondary); font-size: 0.78rem; }
+.user-menu__panel .owner-tag { align-self: flex-start; margin: -4px 10px 6px; }
+@media (max-width: 960px) {
+  .owner-badge { flex: none; margin: 0 6px 0 0; padding: 4px 10px 4px 4px; }
+  .owner-badge img { width: 32px; height: 32px; }
+  .owner-badge small { display: none; }
+}

@@ -51,7 +51,7 @@ export function CommunityShell({ community, user, role, children }: Props) {
             )}
             <ThemeToggle />
             <NotificationBell userId={user.id} />
-            <UserMenu name={user.name} image={user.image} platformRole={user.platformRole} />
+            <UserMenu name={user.name} image={user.image} platformRole={user.platformRole} showOwnerTag={kairuEnabled(community)} />
           </div>
         </div>
         <nav className="community-tabs" aria-label="Secciones de la comunidad">

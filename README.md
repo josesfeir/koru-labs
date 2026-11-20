@@ -6,7 +6,7 @@ Hecha con Next.js 16, React 19, Prisma 7 y PostgreSQL. Lista para desplegar en V
 
 ## Qué incluye
 
-Hay tres perfiles: **Platform owner** (la plataforma), **Community owner** (quien dirige una comunidad) y **Estudiante**. El community owner suma a su equipo administradores, community managers, docentes, ayudantes, moderadores y soporte, cada uno con permisos acotados.
+Hay tres perfiles: **Jefe Tribal** (el Platform owner, dueño de la plataforma), **Community owner** (quien dirige una comunidad) y **Estudiante**. El community owner suma a su equipo administradores, community managers, docentes, ayudantes, moderadores y soporte, cada uno con permisos acotados.
 
 Al registrarse se elige entrar como estudiante, creador o institución. Un creador puede vender planes; una institución no cobra acceso y sus estudiantes entran por invitación o aprobación.
 

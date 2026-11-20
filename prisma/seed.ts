@@ -31,7 +31,7 @@ async function main() {
   const matias = await person("miembro@koruhub.test", "Matías Contreras", "Aprendiendo diseño de producto.");
   const sofia = await person("ayudante@koruhub.test", "Sofía Pérez", "Ayudante del curso de sistemas de diseño.");
   await prisma.user.create({
-    data: { email: "plataforma@koruhub.test", name: "Dueño de plataforma", passwordHash, platformRole: "PLATFORM_OWNER" },
+    data: { email: "plataforma@koruhub.test", name: "Jefe Tribal", passwordHash, platformRole: "PLATFORM_OWNER" },
   });
 
   const community = await prisma.community.create({

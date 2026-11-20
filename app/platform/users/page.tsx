@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { setUserSuspended } from "@/src/actions/platform";
 import { ActionForm } from "@/src/components/action-form";
-import { Avatar, EmptyState, PageHeading, Pager, SubmitButton } from "@/src/components/ui";
+import { Avatar, EmptyState, PageHeading, Pager, PlatformOwnerTag, SubmitButton } from "@/src/components/ui";
 import { requirePlatformPage } from "@/src/lib/auth/platform";
 import { prisma } from "@/src/lib/db";
 import { formatDate } from "@/src/lib/format";
@@ -63,7 +63,7 @@ export default async function PlatformUsersPage({
                     <td className="small muted">{formatDate(user.createdAt)}</td>
                     <td>
                       {user.platformRole === "PLATFORM_OWNER" ? (
-                        <span className="tag tag--copper">Platform Owner</span>
+                        <PlatformOwnerTag />
                       ) : (
                         <ActionForm
                           action={setUserSuspended}

@@ -9,7 +9,7 @@ import { prisma } from "@/src/lib/db";
 
 import { BrandMark } from "./brand";
 import { ThemeToggle } from "./theme-toggle";
-import { Avatar } from "./ui";
+import { Avatar, PlatformOwnerTag } from "./ui";
 
 export async function NotificationBell({ userId }: { userId: string }) {
   const unread = await prisma.notification.count({ where: { userId, readAt: null } });
@@ -25,10 +25,13 @@ export function UserMenu({
   name,
   image,
   platformRole,
+  showOwnerTag = true,
 }: {
   name: string;
   image: string | null;
   platformRole: string;
+  /** En comunidades con marca blanca no se muestra el emblema de la plataforma. */
+  showOwnerTag?: boolean;
 }) {
   return (
     <details className="user-menu">
@@ -37,6 +40,7 @@ export function UserMenu({
       </summary>
       <div className="user-menu__panel">
         <strong>{name}</strong>
+        {showOwnerTag && isPlatformOwner({ platformRole }) && <PlatformOwnerTag />}
         <Link href="/dashboard">Mis comunidades</Link>
         <Link href="/settings">Mi cuenta</Link>
         {isPlatformOwner({ platformRole }) && <Link href="/platform">Plataforma</Link>}
@@ -66,7 +70,7 @@ export async function SiteHeader({ brand }: { brand?: Brand }) {
         {user ? (
           <>
             <NotificationBell userId={user.id} />
-            <UserMenu name={user.name} image={user.image} platformRole={user.platformRole} />
+            <UserMenu name={user.name} image={user.image} platformRole={user.platformRole} showOwnerTag={!resolved.whiteLabel} />
           </>
         ) : (
           <>
