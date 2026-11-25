@@ -1,6 +1,7 @@
 import type { Prisma, XpAction } from "@/src/generated/prisma/client";
 
 import { dayKey, levelForXp, nextStreak } from "./levels";
+import { unlockMasks } from "./masks";
 
 type Tx = Prisma.TransactionClient;
 
@@ -81,6 +82,33 @@ async function evaluateBadges(tx: Tx, memberId: string, communityId: string, slu
   }
 }
 
+/** Cuenta el día de hoy en la racha. Repetirlo el mismo día no cambia nada. */
+async function touchStreak(
+  tx: Tx,
+  member: { id: string; lastActiveDay: string | null; streakDays: number; longestStreak: number },
+  timezone: string,
+) {
+  const today = dayKey(new Date(), timezone);
+  const streakDays = nextStreak(member.lastActiveDay, today, member.streakDays);
+  await tx.communityMember.update({
+    where: { id: member.id },
+    data: { streakDays, lastActiveDay: today, longestStreak: Math.max(member.longestStreak, streakDays) },
+  });
+}
+
+/** Entrar a la comunidad también cuenta para la racha, y puede desbloquear insignias y máscaras. */
+export async function registerVisit(
+  tx: Tx,
+  input: { communityId: string; slug: string; memberId: string; timezone: string },
+) {
+  const member = await tx.communityMember.findUniqueOrThrow({ where: { id: input.memberId } });
+  await touchStreak(tx, member, input.timezone);
+  const config = await tx.gamificationConfig.findUnique({ where: { communityId: input.communityId } });
+  if (!config?.enabled) return;
+  await evaluateBadges(tx, input.memberId, input.communityId, input.slug);
+  await unlockMasks(tx, input.memberId, input.communityId);
+}
+
 /** Suma XP una sola vez por `sourceKey`, y actualiza racha, nivel e insignias. */
 export async function awardXp(
   tx: Tx,
@@ -98,18 +126,7 @@ export async function awardXp(
   const config = await tx.gamificationConfig.findUnique({ where: { communityId: input.communityId } });
   const member = await tx.communityMember.findUniqueOrThrow({ where: { id: input.memberId } });
 
-  if (input.countsForStreak !== false) {
-    const today = dayKey(new Date(), input.timezone);
-    const streakDays = nextStreak(member.lastActiveDay, today, member.streakDays);
-    await tx.communityMember.update({
-      where: { id: member.id },
-      data: {
-        streakDays,
-        lastActiveDay: today,
-        longestStreak: Math.max(member.longestStreak, streakDays),
-      },
-    });
-  }
+  if (input.countsForStreak !== false) await touchStreak(tx, member, input.timezone);
 
   if (!config?.enabled) return 0;
 
@@ -145,6 +162,7 @@ export async function awardXp(
   }
 
   await evaluateBadges(tx, member.id, input.communityId, input.slug);
+  await unlockMasks(tx, member.id, input.communityId);
   return points;
 }
 
@@ -184,4 +202,5 @@ export async function adjustXp(
   const xp = Math.max(0, member.xp);
   if (xp !== member.xp) await tx.communityMember.update({ where: { id: member.id }, data: { xp } });
   await applyLevel(tx, { ...member, xp }, input.slug);
+  await unlockMasks(tx, member.id, input.communityId);
 }

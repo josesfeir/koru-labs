@@ -10,7 +10,7 @@ export default async function MemberLayout({
 }) {
   const { community, user, member } = await requireMember((await params).slug);
   return (
-    <CommunityShell community={community} user={user} role={member.role}>
+    <CommunityShell community={community} user={user} role={member.role} lastActiveDay={member.lastActiveDay}>
       {children}
     </CommunityShell>
   );

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { KoruProgress } from "@/src/components/brand";
 import { KairuLevel } from "@/src/components/kairu";
+import { MaskSection } from "@/src/components/masks";
 import { Avatar, BadgeIcon, EmptyState } from "@/src/components/ui";
 import { requireMember } from "@/src/lib/auth/guards";
 import { roleLabels } from "@/src/lib/auth/permissions";
@@ -68,6 +69,8 @@ export default async function MemberProfilePage({ params }: { params: Promise<{ 
           <div><strong>{profile._count.lessonProgress}</strong><span>lecciones</span></div>
         </div>
       </section>
+
+      <MaskSection slug={slug} memberId={profile.id} />
 
       <section className="panel">
         <h2 style={{ marginBottom: 12 }}>Insignias</h2>

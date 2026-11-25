@@ -523,6 +523,8 @@ export async function gradeSubmission(_: ActionResult, formData: FormData): Prom
           action: "QUIZ_PASSED",
           sourceKey: `assessment:${assessment.id}`,
           timezone: community.timezone,
+          // Califica el docente: no es actividad del estudiante.
+          countsForStreak: false,
         });
       }
     });

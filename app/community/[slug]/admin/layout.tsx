@@ -55,7 +55,7 @@ export default async function AdminLayout({
   );
 
   return (
-    <CommunityShell community={community} user={user} role={member.role}>
+    <CommunityShell community={community} user={user} role={member.role} lastActiveDay={member.lastActiveDay}>
       <div className="admin-shell community-page">
         <nav className="admin-nav" aria-label="Administración">
           {allowed.map((section) => (

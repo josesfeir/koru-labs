@@ -42,7 +42,7 @@ export async function LevelCard({ slug }: { slug: string }) {
       )}
       <div className="streak-row">
         <div><strong>{formatNumber(member.xp)}</strong><span>XP</span></div>
-        <div><strong><Flame size={15} aria-hidden style={{ display: "inline", marginTop: -3 }} /> {member.streakDays}</strong><span>días de racha</span></div>
+        <div><strong><Flame size={15} aria-hidden style={{ display: "inline", marginTop: -3 }} /> {member.streakDays}</strong><span>{member.streakDays === 1 ? "día" : "días"} de racha</span></div>
         <div><strong>{badges}</strong><span>insignias</span></div>
       </div>
     </section>

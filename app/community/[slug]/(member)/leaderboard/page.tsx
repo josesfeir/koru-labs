@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { KairuLadder } from "@/src/components/kairu";
+import { MaskSection } from "@/src/components/masks";
 import { LevelCard } from "@/src/components/member-rail";
 import { Avatar, BadgeIcon, EmptyState, LevelChip, PageHeading } from "@/src/components/ui";
 import { requireMember } from "@/src/lib/auth/guards";
@@ -85,6 +86,8 @@ export default async function LeaderboardPage({
               </div>
             )}
           </div>
+
+          <MaskSection slug={slug} />
 
           <section className="panel">
             <h2 style={{ marginBottom: 12 }}>Insignias</h2>

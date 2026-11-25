@@ -306,6 +306,7 @@ model CommunityMember {
   subscriptions     Subscription[]
   xpEvents          XpEvent[]
   badges            MemberBadge[]
+  masks             MemberMask[]
   reports           Report[]
 
   @@unique([communityId, userId])
@@ -759,6 +760,17 @@ model MemberBadge {
   awardedAt DateTime        @default(now())
 
   @@id([memberId, badgeId])
+}
+
+// Máscaras Kairu desbloqueadas. `mask` es la clave definida en src/lib/kairu-masks.ts.
+model MemberMask {
+  memberId   String
+  mask       String
+  member     CommunityMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  unlockedAt DateTime        @default(now())
+  seenAt     DateTime?
+
+  @@id([memberId, mask])
 }
 
 // `sourceKey` hace idempotente cada premio: una misma acción no suma XP dos veces.

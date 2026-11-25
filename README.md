@@ -14,7 +14,8 @@ Al registrarse se elige entrar como estudiante, creador o institución. Un cread
 
 - Muro con categorías, comentarios con respuestas, me gusta y reportes
 - Cursos con módulos, video (YouTube o Vimeo), lecciones en Markdown, cuestionarios y certificado verificable
-- XP, 9 niveles, rachas, insignias y ranking de 7 días, 30 días e histórico
+- Máscaras Kairu: 8 logros que se ven bloqueados, con su avance, hasta desbloquearlos (no aparecen en marca blanca)
+- XP, 9 niveles, rachas (entrar a la comunidad cuenta), insignias y ranking de 7 días, 30 días e histórico
 - Cursos que se desbloquean por nivel o por plan
 - Calendario con confirmación de asistencia
 - Evaluaciones con tiempo límite e intentos, y "Mis notas" con el promedio de cada curso

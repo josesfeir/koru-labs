@@ -7,6 +7,7 @@ import { createPost, togglePostLike } from "@/src/actions/feed";
 import { ActionForm } from "@/src/components/action-form";
 import { ArokiWelcome } from "@/src/components/aroki-welcome";
 import { LikeButton } from "@/src/components/like-button";
+import { RailMasks } from "@/src/components/masks";
 import { LevelCard, RailLeaderboard, RailNextEvent } from "@/src/components/member-rail";
 import { Avatar, EmptyState, Field, LevelChip, Pager, SubmitButton } from "@/src/components/ui";
 import { getCommunity, requireMember } from "@/src/lib/auth/guards";
@@ -60,7 +61,7 @@ export default async function FeedPage({ params, searchParams }: Props) {
         <Link className="mobile-progress" href={`/community/${slug}/leaderboard`}>
           <LevelChip level={member.level} />
           <span>Tu progreso</span>
-          <span>{member.xp} XP · {member.streakDays} días de racha</span>
+          <span>{member.xp} XP · {member.streakDays} {member.streakDays === 1 ? "día" : "días"} de racha</span>
         </Link>
         <details className="panel composer">
           <summary>
@@ -137,6 +138,7 @@ export default async function FeedPage({ params, searchParams }: Props) {
 
       <aside className="rail">
         <LevelCard slug={slug} />
+        <RailMasks slug={slug} />
         <RailNextEvent slug={slug} />
         <RailLeaderboard slug={slug} />
       </aside>

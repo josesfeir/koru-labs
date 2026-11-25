@@ -6,9 +6,11 @@ import { can, isStaff, type CommunityRole } from "@/src/lib/auth/permissions";
 import { kairuEnabled } from "@/src/lib/kairu";
 
 import { CommunityLogo } from "./community-logo";
+import { PendingMaskCelebration } from "./masks";
 import { NavLink } from "./nav-link";
 import { NotificationBell, UserMenu } from "./site-header";
 import { ThemeToggle } from "./theme-toggle";
+import { VisitTracker } from "./visit-tracker";
 
 type Props = {
   community: {
@@ -16,14 +18,16 @@ type Props = {
     slug: string;
     logoUrl: string | null;
     accentColor: string;
+    timezone: string;
     whiteLabel?: { status: string } | null;
   };
   user: { id: string; name: string; image: string | null; platformRole: string };
   role: CommunityRole;
+  lastActiveDay: string | null;
   children: ReactNode;
 };
 
-export function CommunityShell({ community, user, role, children }: Props) {
+export function CommunityShell({ community, user, role, lastActiveDay, children }: Props) {
   const base = `/community/${community.slug}`;
   const tabs = [
     { href: base, label: "Comunidad", short: "Inicio", icon: Home, exact: true },
@@ -62,6 +66,8 @@ export function CommunityShell({ community, user, role, children }: Props) {
         </nav>
       </header>
       {children}
+      <VisitTracker slug={community.slug} timezone={community.timezone} lastDay={lastActiveDay} />
+      <PendingMaskCelebration slug={community.slug} />
       <nav className="bottom-tabs no-print" aria-label="Secciones de la comunidad">
         {tabs.map((tab) => (
           <NavLink key={tab.href} href={tab.href} exact={tab.exact}>
